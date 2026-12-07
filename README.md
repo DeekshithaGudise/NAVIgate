@@ -55,3 +55,6 @@ See [Blueprint Ingestion](docs/BLUEPRINT_INGESTION.md) for supported processing 
 
 ## Blueprint Intelligence Studio (Prompt 3 — in progress)
 The review workspace supports explicit selection of vector linework, editable blueprint-local graph draft nodes, corridor draft connections, structural validation and JSON persistence. This does not publish navigation nodes/edges to PostgreSQL or enable routing. See [Blueprint Ingestion](docs/BLUEPRINT_INGESTION.md) for exact capabilities and limitations.
+
+
+The Prompt 3 branch adds an interactive normalized SVG map editor and validated editable-map JSON drafts. It remains a review-stage workflow; cross-floor graph publication and route-ready topology are not yet complete. See [Blueprint Ingestion](docs/BLUEPRINT_INGESTION.md).
