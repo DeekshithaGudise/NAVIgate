@@ -17,3 +17,19 @@ Blueprint ingestion/processing, graph extraction, route computation, authenticat
 - Added scale/orientation calibration, manual setup, candidate review and location/building/floor association.
 - Added PostgreSQL blueprint persistence when a location is selected.
 - Documented confidence limits and remaining manual-review requirements.
+
+## Prompt 3 — Blueprint Intelligence Studio
+- Added an interactive normalized SVG map editor with floor switching, editing tools, layers, undo/redo, zoom/pan and validated draft persistence.
+- Added explicit graph-draft review for selected vector linework and manual verified passage connections.
+- Added server-side validation for map and graph draft payloads.
+
+## Prompt 4 — Spatial intelligence and pathfinding (in progress)
+- Added calibrated blueprint/local-to-metre coordinate transforms and outdoor Haversine distance.
+- Added review-only topology candidate generation; physical passages are never inferred from visual proximity.
+- Added organization/location-scoped graph contracts and a framework-independent TypeScript routing engine.
+- Added A* and Dijkstra search backed by a binary min-heap, alternative route candidates, route instructions and graph/route validation.
+- Added shortest-distance, fastest, wheelchair-accessible, stair-free, low-crowd and emergency-evacuation profile foundations.
+- Added temporary blocked/closed/restricted path overlays and route-impact detection.
+- Added NMIT sample-campus and independent synthetic-organization tests, plus CI test execution.
+
+Prompt 4 is not complete: Prisma graph publication, map version lifecycle, full polygon geometry editing, source-specific raster/CAD registration, production dynamic-condition storage and live crowd/hazard feeds remain future work.
