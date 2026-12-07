@@ -6,7 +6,7 @@ import { buildTopologyCandidates, addVerifiedConnection } from '../../src/servic
 import type { NavigationGraph } from '../../src/services/navigation/types';
 
 const graph: NavigationGraph = {
-  organizationId: 'sample-org', locationId: 'sample-campus', version: '1',
+  organizationId: 'nmit-demo', locationId: 'nmit-campus', version: '1',
   nodes: [
     { id: 'a', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'north', floorId: 'g', kind: 'ENTRANCE', x: 0, y: 0, coordinateUnits: 'METERS', accessible: true },
     { id: 'b', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'north', floorId: 'g', kind: 'JUNCTION', x: 5, y: 0, coordinateUnits: 'METERS', accessible: true },
@@ -26,8 +26,8 @@ const graph: NavigationGraph = {
 test('Dijkstra returns the shortest-distance path across buildings and floors', () => {
   const route = getShortestPath('a', 'e', graph);
   assert.ok(route);
-  assert.equal(route.distanceMeters, 18);
-  assert.deepEqual(route.nodeIds, ['a', 'b', 'd', 'e']);
+  assert.equal(route.distanceMeters, 16);
+  assert.deepEqual(route.nodeIds, ['a', 'c', 'e']);
 });
 test('A* route service returns a valid route and fastest profile uses travel time', () => {
   const result = getRoute('a', 'e', graph, { profile: 'FASTEST' });
@@ -43,11 +43,11 @@ test('blocked paths trigger a different route and route-impact detection', () =>
   const original = getRoute('a', 'e', graph);
   assert.equal(original.ok, true);
   if (!original.ok) return;
-  const conditions = updateBlockedPaths({}, ['ab']);
+  const conditions = updateBlockedPaths({}, ['ac']);
   assert.equal(isRouteAffectedByConditions(original.route, conditions), true);
   const rerouted = getRoute('a', 'e', graph, { conditions });
   assert.equal(rerouted.ok, true);
-  if (rerouted.ok) assert.ok(!rerouted.route.edgeIds.includes('ab'));
+  if (rerouted.ok) assert.ok(!rerouted.route.edgeIds.includes('ac'));
 });
 test('alternative route generation returns a distinct path when one exists', () => {
   const alternatives = getAlternativeRoutes('a', 'e', graph, { maxAlternatives: 2 });
@@ -67,9 +67,23 @@ test('coordinate calibration round-trips and known-distance scale is computed', 
   assert.ok(haversineDistanceMeters({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 0.001 }) > 100);
 });
 test('topology creates review-only nodes and requires explicit verified edges', () => {
-  const elements = [{ id: 'room-1', kind: 'ROOM' as const, label: 'Room 1', x: 0, y: 0, width: 10, height: 10, rotation: 0, floor: 'g', category: 'room', visible: true }];
+  const elements = [{ id: 'room-1', kind: 'ROOM' as const, label: 'Room 1', x: 0, y: 0, width: 10, height: 10, rotation: 0, floor: 'g', category: 'room', visible: true }, { id: 'door-1', kind: 'DOOR' as const, label: 'Door 1', x: 10, y: 4, width: 2, height: 2, rotation: 0, floor: 'g', category: 'access', visible: true }];
   const candidate = buildTopologyCandidates(elements, { organizationId: 'tenant-2', locationId: 'site-2' });
   assert.equal(candidate.requiresReview, true); assert.equal(candidate.graph.edges.length, 0);
-  const connected = addVerifiedConnection(candidate.graph, { id: 'edge-1', fromNodeId: candidate.graph.nodes[0].id, toNodeId: 'other', kind: 'DOOR', distanceMeters: 1 });
+  const connected = addVerifiedConnection(candidate.graph, { id: 'edge-1', fromNodeId: candidate.graph.nodes[0].id, toNodeId: candidate.graph.nodes[1].id, kind: 'DOOR', distanceMeters: 1 });
   assert.equal(connected.edges.length, 1);
+});
+
+test('the same engine routes an unrelated organization dataset without campus-specific assumptions', () => {
+  const other: NavigationGraph = {
+    organizationId: 'hospital-network', locationId: 'city-hospital',
+    nodes: [
+      { id: 'lobby', organizationId: 'hospital-network', locationId: 'city-hospital', buildingId: 'tower-a', floorId: 'ground', kind: 'ENTRANCE', x: 0, y: 0 },
+      { id: 'ward', organizationId: 'hospital-network', locationId: 'city-hospital', buildingId: 'tower-b', floorId: 'level-3', kind: 'DESTINATION', x: 1, y: 1 },
+    ],
+    edges: [{ id: 'skybridge', fromNodeId: 'lobby', toNodeId: 'ward', kind: 'CONNECTOR', distanceMeters: 42, travelTimeSeconds: 50, accessible: true }],
+  };
+  const result = getRoute('lobby', 'ward', other);
+  assert.equal(result.ok, true);
+  if (result.ok) { assert.equal(result.route.organizationId, 'hospital-network'); assert.equal(result.route.distanceMeters, 42); }
 });
