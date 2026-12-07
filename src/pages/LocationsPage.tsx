@@ -1,0 +1,2 @@
+import { MapPinned } from 'lucide-react';
+export function LocationsPage(){return <div className="page narrow-page"><div className="eyebrow">YOUR SPACES</div><h2>Locations</h2><p className="muted">Organizations can manage multiple locations. Each location contains its own buildings, outdoor areas and spatial layers.</p><div className="empty-state"><MapPinned size={30}/><strong>No locations configured yet</strong><span>Create an organization and location when the management workflow is introduced.</span></div></div>;}
