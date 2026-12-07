@@ -62,7 +62,7 @@ function edgeCost(edge: NavigationEdge, options: SearchOptions): number {
     if (edge.kind === 'ELEVATOR') cost *= 0.95;
   }
   if (profile === 'EMERGENCY_EVACUATION') {
-    if (edge.kind === 'STAIR' || edge.kind === 'OUTDOOR_PATH' || edge.kind === 'EXIT') cost *= 0.9;
+    if (edge.kind === 'STAIR' || edge.kind === 'OUTDOOR_PATH') cost *= 0.9;
   }
   // The shortest-distance profile remains true distance minimization; comfort penalties apply to preference profiles.
   if (profile !== 'SHORTEST_DISTANCE' && edge.kind === 'STAIR' && !accessibility.avoidStairs) cost += distance * 0.35;
