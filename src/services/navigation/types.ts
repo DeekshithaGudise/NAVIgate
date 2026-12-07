@@ -12,6 +12,7 @@ export interface NavigationNode {
   locationId: string;
   buildingId?: string;
   floorId?: string;
+  floorLevel?: number;
   kind: NavigationNodeKind;
   x: number;
   y: number;
