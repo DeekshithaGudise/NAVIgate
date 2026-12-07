@@ -1,0 +1,3 @@
+import type {ErrorRequestHandler} from 'express';
+import multer from 'multer';
+export const uploadErrorHandler:ErrorRequestHandler=(error,_req,res,next)=>{if(error instanceof multer.MulterError){res.status(error.code==='LIMIT_FILE_SIZE'?413:400).json({error:error.code==='LIMIT_FILE_SIZE'?'Each blueprint must be 35 MB or smaller.':error.message});return;}if(error instanceof Error&&/Unsupported file type/.test(error.message)){res.status(415).json({error:error.message});return;}next(error);};
