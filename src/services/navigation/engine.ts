@@ -98,21 +98,56 @@ function reconstruct(end: string, cameFrom: Map<string, { previous: string; edge
   return { nodeIds, edgeIds, cost: scores.get(end) ?? 0, distanceMeters, durationSeconds, warnings: [...new Set(warnings)] };
 }
 
+interface QueueItem { id: string; priority: number; }
+class MinPriorityQueue {
+  private items: QueueItem[] = [];
+  get size(): number { return this.items.length; }
+  push(item: QueueItem): void {
+    let index = this.items.length;
+    this.items.push(item);
+    while (index > 0) {
+      const parent = Math.floor((index - 1) / 2);
+      if (this.items[parent].priority <= item.priority) break;
+      this.items[index] = this.items[parent];
+      index = parent;
+    }
+    this.items[index] = item;
+  }
+  pop(): QueueItem | undefined {
+    if (!this.items.length) return undefined;
+    const first = this.items[0], last = this.items.pop()!;
+    if (this.items.length) {
+      let index = 0;
+      while (true) {
+        const left = index * 2 + 1, right = left + 1;
+        if (left >= this.items.length) break;
+        const child = right < this.items.length && this.items[right].priority < this.items[left].priority ? right : left;
+        if (this.items[child].priority >= last.priority) break;
+        this.items[index] = this.items[child];
+        index = child;
+      }
+      this.items[index] = last;
+    }
+    return first;
+  }
+}
+
 function searchPath(startId: string, destinationId: string, graph: NavigationGraph, options: SearchOptions, useAStar: boolean): PathCandidate | null {
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   const start = nodes.get(startId), destination = nodes.get(destinationId);
   if (!start || !destination || options.bannedNodeIds?.has(startId) || options.bannedNodeIds?.has(destinationId)) return null;
   const accessibility = accessibilityOf(options);
   if (accessibility.wheelchair && (start.accessible === false || destination.accessible === false)) return null;
-  const links = adjacency(graph), open = new Set<string>([startId]);
+  const links = adjacency(graph), queue = new MinPriorityQueue();
   const g = new Map<string, number>([[startId, 0]]);
   const f = new Map<string, number>([[startId, useAStar ? heuristic(start, destination, profileOf(options)) : 0]]);
+  queue.push({ id: startId, priority: f.get(startId)! });
   const cameFrom = new Map<string, { previous: string; edgeId: string }>();
-  while (open.size) {
-    let current = '', best = Infinity;
-    for (const id of open) { const score = f.get(id) ?? Infinity; if (score < best) { best = score; current = id; } }
+  while (queue.size) {
+    const entry = queue.pop()!;
+    const current = entry.id;
+    if (entry.priority > (f.get(current) ?? Infinity) + EPSILON) continue;
     if (current === destinationId) return reconstruct(current, cameFrom, g, graph, options);
-    open.delete(current);
     for (const { edge, next } of links.get(current) ?? []) {
       if (options.bannedEdgeIds?.has(edge.id) || options.bannedNodeIds?.has(next) || options.conditions?.blockedNodeIds?.includes(next) || options.conditions?.restrictedNodeIds?.includes(next)) continue;
       const nextNode = nodes.get(next)!;
@@ -124,7 +159,7 @@ function searchPath(startId: string, destinationId: string, graph: NavigationGra
         cameFrom.set(next, { previous: current, edgeId: edge.id }); g.set(next, tentative);
         const node = nodes.get(next)!;
         f.set(next, tentative + (useAStar ? heuristic(node, destination, profileOf(options)) : 0));
-        open.add(next);
+        queue.push({ id: next, priority: f.get(next)! });
       }
     }
   }
