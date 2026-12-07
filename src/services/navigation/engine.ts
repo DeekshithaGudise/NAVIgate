@@ -28,6 +28,7 @@ function accessibilityOf(options: RoutingOptions): AccessibilityOptions {
   return {
     ...options.accessibility,
     wheelchair: options.accessibility?.wheelchair ?? profile === 'WHEELCHAIR_ACCESSIBLE',
+    minimumWidthMeters: options.accessibility?.minimumWidthMeters ?? (profile === 'WHEELCHAIR_ACCESSIBLE' ? 0.9 : undefined),
     avoidStairs: options.accessibility?.avoidStairs ?? options.avoidStairs ?? (profile === 'STAIR_FREE' || profile === 'WHEELCHAIR_ACCESSIBLE'),
     preferRamps: options.accessibility?.preferRamps ?? profile === 'WHEELCHAIR_ACCESSIBLE',
   };
@@ -101,6 +102,8 @@ function searchPath(startId: string, destinationId: string, graph: NavigationGra
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   const start = nodes.get(startId), destination = nodes.get(destinationId);
   if (!start || !destination || options.bannedNodeIds?.has(startId) || options.bannedNodeIds?.has(destinationId)) return null;
+  const accessibility = accessibilityOf(options);
+  if (accessibility.wheelchair && (start.accessible === false || destination.accessible === false)) return null;
   const links = adjacency(graph), open = new Set<string>([startId]);
   const g = new Map<string, number>([[startId, 0]]);
   const f = new Map<string, number>([[startId, useAStar ? heuristic(start, destination, profileOf(options)) : 0]]);
@@ -112,6 +115,8 @@ function searchPath(startId: string, destinationId: string, graph: NavigationGra
     open.delete(current);
     for (const { edge, next } of links.get(current) ?? []) {
       if (options.bannedEdgeIds?.has(edge.id) || options.bannedNodeIds?.has(next) || options.conditions?.blockedNodeIds?.includes(next) || options.conditions?.restrictedNodeIds?.includes(next)) continue;
+      const nextNode = nodes.get(next)!;
+      if (accessibility.wheelchair && nextNode.accessible === false) continue;
       const cost = edgeCost(edge, options);
       if (!Number.isFinite(cost)) continue;
       const tentative = (g.get(current) ?? Infinity) + cost;
@@ -215,7 +220,7 @@ export function getInstructions(route: Pick<NavigationRoute, 'nodeIds' | 'edgeId
     const edge = edges.get(route.edgeIds[index - 1]);
     if (edge && ['ELEVATOR', 'STAIR', 'RAMP'].includes(edge.kind)) {
       const from = nodes.get(route.nodeIds[index - 1]);
-      const direction = (node.floorId ?? '') > (from?.floorId ?? '') ? 'up' : 'to the connected level';
+      const direction = node.floorLevel !== undefined && from?.floorLevel !== undefined ? node.floorLevel > from.floorLevel ? 'up' : node.floorLevel < from.floorLevel ? 'down' : 'to the connected level' : 'to the connected level';
       return { nodeId, edgeId: edge.id, instruction: edge.kind === 'ELEVATOR' ? `Take the elevator ${direction}.` : edge.kind === 'STAIR' ? `Use the stairs ${direction}.` : 'Follow the ramp to the connected level.', maneuver: 'CONNECTOR', floorId: node.floorId, buildingId: node.buildingId };
     }
     return { nodeId, edgeId: edge?.id, instruction: `Continue toward ${node.label ?? 'the next junction'}.`, maneuver: 'STRAIGHT', distanceMeters: edge?.distanceMeters, floorId: node.floorId, buildingId: node.buildingId };
