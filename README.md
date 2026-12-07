@@ -26,7 +26,7 @@ React, TypeScript, Vite, Tailwind CSS, Zustand, React Router, Lucide React; Node
 2. Copy `.env.example` to `.env` and set `DATABASE_URL`.
 3. Install dependencies: `npm install`.
 4. Generate Prisma client: `npm run db:generate`.
-5. Apply schema: `npm run db:migrate`.
+5. Apply the current development schema: `npm run db:push`. (This repository has not yet established a baseline migration; use migrations after the baseline is created.)
 6. Seed demonstration data: `npm run db:seed`.
 7. Start web + API in development: `npm run dev`.
 
@@ -37,7 +37,8 @@ The Vite web app runs at `http://localhost:5173`; the API runs at `http://localh
 - `npm run dev:web` / `npm run dev:server` — run either process.
 - `npm run build` — production web build and server typecheck.
 - `npm run typecheck` — TypeScript checks.
-- `npm run db:generate`, `db:migrate`, `db:seed`, `db:studio` — Prisma workflows.
+- `npm run db:generate`, `db:push`, `db:migrate`, `db:seed`, `db:studio` — Prisma workflows.
+- Set `NAVIGATE_ADMIN_TOKEN` on the API server to enable graph review, publication and rollback. Keep it secret; administrators enter it only when performing those actions.
 
 ## Current milestone
 Prompts 1 and 2 establish the universal project scaffold and the first blueprint ingestion/review pipeline. The ingestion milestone supports source upload, format-specific metadata/text extraction, first-pass DXF/GeoJSON geometry inspection, calibration review and structured persistence. Full raster room/wall segmentation, scanned-PDF OCR, freehand polygon editing, topology repair, graph publication/routing, authentication and production deployment remain subsequent milestones.
@@ -63,4 +64,4 @@ The Prompt 3 branch adds an interactive normalized SVG map editor and validated 
 ## Prompt 4 — Spatial intelligence and navigation engine (in progress)
 The branch now includes reusable coordinate calibration/transforms, review-only topology candidate generation, organization/location-scoped graph contracts, Dijkstra and A* search, shortest/fastest/accessibility routing profiles, alternative route candidates, route instructions, graph/route validation and dynamic blocked-path overlays. The engine has no React dependency. See [Navigation Engine](docs/NAVIGATION_ENGINE.md).
 
-This is the first implementation slice, not the completed Prompt 4 milestone. Candidate graph edges still require explicit review; Prisma graph publication, persistent map versions, full polygon geometry editing, live crowd/hazard feeds and production dynamic-condition storage remain outstanding. Automated navigation tests run through `npm test`.
+The Prompt 4 branch now includes an administrator-gated graph review/publish workflow, versioned Prisma NavigationNode/NavigationEdge records, archived history and rollback, plus an aggregated published-location graph endpoint. Candidate graph edges still require explicit review. Full polygon geometry editing, calibrated CAD drawing-unit conversion, live crowd/hazard feeds, production dynamic-condition storage and user-account RBAC remain outstanding. Automated navigation tests run through `npm test`.
