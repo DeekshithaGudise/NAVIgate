@@ -125,3 +125,18 @@ test('Dijkstra traverses a large organization-neutral graph without recursive st
   assert.equal(route.distanceMeters, 1199);
   assert.equal(route.nodeIds.length, 1200);
 });
+
+test('low-crowd profile uses supplied crowd costs without inventing sensor data', () => {
+  const result = getRoute('a', 'e', graph, { profile: 'LOW_CROWD', conditions: { crowdCosts: { ac: 100 } } });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.ok(result.route.edgeIds.includes('ab'));
+});
+test('accessible route instructions identify the elevator transition', () => {
+  const result = getAccessibleRoute('a', 'e', graph);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    const connector = result.route.instructions.find(step => step.maneuver === 'CONNECTOR');
+    assert.ok(connector);
+    assert.match(connector.instruction, /elevator/i);
+  }
+});
