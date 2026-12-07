@@ -149,6 +149,7 @@ function toRoute(path: PathCandidate, graph: NavigationGraph, options: RoutingOp
 }
 
 export function getShortestPath(start: string, destination: string, graph: NavigationGraph): NavigationRoute | null {
+  if (!validateNavigationGraph(graph).valid) return null;
   const path = searchPath(start, destination, graph, { profile: 'SHORTEST_DISTANCE' }, false);
   return path ? toRoute(path, graph, { profile: 'SHORTEST_DISTANCE' }, start, destination) : null;
 }
@@ -156,6 +157,8 @@ export function getAccessibleRoute(start: string, destination: string, graph: Na
   return getRoute(start, destination, graph, { ...options, profile: 'WHEELCHAIR_ACCESSIBLE', accessibilityMode: true });
 }
 export function getRoute(start: string, destination: string, graph: NavigationGraph, options: RoutingOptions = {}): RouteResult {
+  const graphValidation = validateNavigationGraph(graph);
+  if (!graphValidation.valid) return failure('INVALID_GRAPH', 'The navigation graph failed structural or organization-scope validation.', graphValidation.issues.filter(issue => issue.severity === 'ERROR').map(issue => issue.message));
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   if (!nodes.has(start)) return failure('UNKNOWN_ORIGIN', `Starting point "${start}" was not found in this navigation graph.`);
   if (!nodes.has(destination)) return failure('UNKNOWN_DESTINATION', `Destination "${destination}" was not found in this navigation graph.`);
@@ -173,6 +176,7 @@ export function getRoute(start: string, destination: string, graph: NavigationGr
 }
 
 export function getAlternativeRoutes(start: string, destination: string, graph: NavigationGraph, options: RoutingOptions = {}): NavigationRoute[] {
+  if (!validateNavigationGraph(graph).valid) return [];
   const limit = Math.max(0, Math.min(5, options.maxAlternatives ?? 2));
   if (!limit) return [];
   const first = searchPath(start, destination, graph, options, profileOf(options) === 'SHORTEST_DISTANCE');
@@ -234,6 +238,7 @@ export function validateRoute(route: NavigationRoute, graph: NavigationGraph, op
   if (route.edgeIds.length !== Math.max(0, route.nodeIds.length - 1)) issues.push('Route edge and node sequence lengths are inconsistent.');
   const nodeMap = new Map(graph.nodes.map(node => [node.id, node])), edgeMap = new Map(graph.edges.map(edge => [edge.id, edge]));
   for (let i = 0; i < route.nodeIds.length; i++) if (!nodeMap.has(route.nodeIds[i])) issues.push(`Route references missing node ${route.nodeIds[i]}.`);
+  if (accessibilityOf(options).wheelchair && route.nodeIds.some(id => nodeMap.get(id)?.accessible === false)) issues.push('Route contains a node marked inaccessible.');
   for (let i = 0; i < route.edgeIds.length; i++) {
     const edge = edgeMap.get(route.edgeIds[i]);
     if (!edge) { issues.push(`Route references missing edge ${route.edgeIds[i]}.`); continue; }
@@ -241,8 +246,8 @@ export function validateRoute(route: NavigationRoute, graph: NavigationGraph, op
     if (!(edge.fromNodeId === a && edge.toNodeId === b) && !(edge.bidirectional !== false && edge.fromNodeId === b && edge.toNodeId === a)) issues.push(`Edge ${edge.id} does not connect its adjacent route nodes.`);
     if (!Number.isFinite(edge.distanceMeters) || edge.distanceMeters < 0) issues.push(`Edge ${edge.id} has invalid distance.`);
     if (options.conditions?.blockedEdgeIds?.includes(edge.id) || options.conditions?.closedEdgeIds?.includes(edge.id)) issues.push(`Edge ${edge.id} is currently blocked.`);
-    if ((options.accessibilityMode || options.accessibility?.wheelchair) && edge.accessible === false) issues.push(`Edge ${edge.id} is inaccessible.`);
-    if ((options.avoidStairs || options.accessibility?.avoidStairs) && edge.kind === 'STAIR') issues.push(`Edge ${edge.id} uses stairs against the selected profile.`);
+    if (accessibilityOf(options).wheelchair && edge.accessible === false) issues.push(`Edge ${edge.id} is inaccessible.`);
+    if (accessibilityOf(options).avoidStairs && edge.kind === 'STAIR') issues.push(`Edge ${edge.id} uses stairs against the selected profile.`);
   }
   return { valid: issues.length === 0, issues };
 }
