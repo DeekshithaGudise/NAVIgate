@@ -31,4 +31,4 @@ Available profiles: shortest distance, fastest, wheelchair accessible, stair-fre
 
 ## Tests
 
-Run `npm test` for the TypeScript node:test suite. The test graph is synthetic and organization-neutral; NMIT seed data remains an example tenant, not an engine dependency.
+Run `npm test` for the TypeScript node:test suite. The tests include a representative NMIT sample campus graph (BS Block, ground/first floor, ISE and library destinations) plus an independent synthetic hospital organization graph. Neither dataset is required by the engine; organization and location identifiers are supplied by each caller.
