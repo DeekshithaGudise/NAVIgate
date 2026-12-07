@@ -25,7 +25,9 @@ Available profiles: shortest distance, fastest, wheelchair accessible, stair-fre
 
 - The current editor persists normalized rectangle-like map elements. Polygon/freehand geometry and source-specific raster/CAD registration remain future work.
 - The topology builder currently creates centre-point candidates; doors/corridor intersection snapping and geometry-derived passage proposals are not implemented.
-- Graph draft persistence is still the existing blueprint JSON review workflow. A transactional, tenant-authorized publisher into Prisma NavigationNode/NavigationEdge and versioned publication lifecycle is not implemented yet.
+- Graph publication now creates version-scoped Prisma NavigationNode/NavigationEdge rows transactionally after administrator review. Prior versions are archived, retained as snapshots and can be restored as a new published version. Published graph versions are aggregated at the location endpoint.
+- The current administrator gate is a server-side shared secret (`NAVIGATE_ADMIN_TOKEN`) because user authentication/RBAC is not yet implemented. Treat this as a controlled development/admin bootstrap, not production multi-user authorization.
+- Publication currently supports calibrated METERS, FEET and geographic DEGREES source coordinates. DXF `DRAWING_UNITS` are deliberately blocked until a source-unit scale can be entered explicitly; the existing pixel calibration must not be misapplied to CAD units.
 - Live crowd sensors, hazard feeds, production dynamic-condition storage and turn-by-turn geometry-derived bearings are not implemented.
 - Emergency evacuation profile is an extensible scoring profile only and is not certified for life-safety use.
 
