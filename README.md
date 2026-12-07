@@ -40,7 +40,7 @@ The Vite web app runs at `http://localhost:5173`; the API runs at `http://localh
 - `npm run db:generate`, `db:migrate`, `db:seed`, `db:studio` — Prisma workflows.
 
 ## Current milestone
-Prompts 1 and 2 establish the universal project scaffold and the first blueprint ingestion/review pipeline. The ingestion milestone supports source upload, format-specific metadata/text extraction, first-pass DXF/GeoJSON geometry inspection, calibration review and structured persistence. Full raster room/wall segmentation, scanned-PDF OCR, point-level geometry editing, graph generation, routing algorithms, authentication and production deployment remain subsequent milestones.
+Prompts 1 and 2 establish the universal project scaffold and the first blueprint ingestion/review pipeline. The ingestion milestone supports source upload, format-specific metadata/text extraction, first-pass DXF/GeoJSON geometry inspection, calibration review and structured persistence. Full raster room/wall segmentation, scanned-PDF OCR, freehand polygon editing, topology repair, graph publication/routing, authentication and production deployment remain subsequent milestones.
 
 See [Architecture](docs/ARCHITECTURE.md), [Data Model](docs/DATA_MODEL.md), and [Changelog](CHANGELOG.md).
 
@@ -52,3 +52,6 @@ See [Architecture](docs/ARCHITECTURE.md), [Data Model](docs/DATA_MODEL.md), and 
 - Calibrated blueprints can be persisted in PostgreSQL when associated with a location.
 
 See [Blueprint Ingestion](docs/BLUEPRINT_INGESTION.md) for supported processing paths and current limitations. Detection is assistive, not authoritative: OCR/vector candidates require human review. Scanned PDF OCR, full CAD topology conversion, automatic wall/room segmentation, click-to-draw geometry editing, background processing and production object storage remain follow-on work.
+
+## Blueprint Intelligence Studio (Prompt 3 — in progress)
+The review workspace supports explicit selection of vector linework, editable blueprint-local graph draft nodes, corridor draft connections, structural validation and JSON persistence. This does not publish navigation nodes/edges to PostgreSQL or enable routing. See [Blueprint Ingestion](docs/BLUEPRINT_INGESTION.md) for exact capabilities and limitations.
