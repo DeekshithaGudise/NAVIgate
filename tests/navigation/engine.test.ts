@@ -8,11 +8,11 @@ import type { NavigationGraph } from '../../src/services/navigation/types';
 const graph: NavigationGraph = {
   organizationId: 'nmit-demo', locationId: 'nmit-campus', version: '1',
   nodes: [
-    { id: 'a', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'north', floorId: 'g', kind: 'ENTRANCE', x: 0, y: 0, coordinateUnits: 'METERS', accessible: true },
-    { id: 'b', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'north', floorId: 'g', kind: 'JUNCTION', x: 5, y: 0, coordinateUnits: 'METERS', accessible: true },
-    { id: 'c', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'north', floorId: 'g', kind: 'JUNCTION', x: 0, y: 8, coordinateUnits: 'METERS', accessible: true },
-    { id: 'd', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'north', floorId: '1', kind: 'ELEVATOR', x: 5, y: 0, coordinateUnits: 'LOCAL', accessible: true },
-    { id: 'e', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'south', floorId: 'g', kind: 'DESTINATION', x: 15, y: 0, coordinateUnits: 'LOCAL', accessible: true },
+    { id: 'a', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'north', floorId: 'g', kind: 'ENTRANCE', x: 0, y: 0, coordinateUnits: 'METERS', accessible: true },
+    { id: 'b', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'north', floorId: 'g', kind: 'JUNCTION', x: 5, y: 0, coordinateUnits: 'METERS', accessible: true },
+    { id: 'c', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'north', floorId: 'g', kind: 'JUNCTION', x: 0, y: 8, coordinateUnits: 'METERS', accessible: true },
+    { id: 'd', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'north', floorId: '1', kind: 'ELEVATOR', x: 5, y: 0, coordinateUnits: 'LOCAL', accessible: true },
+    { id: 'e', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'south', floorId: 'g', kind: 'DESTINATION', x: 15, y: 0, coordinateUnits: 'LOCAL', accessible: true },
   ],
   edges: [
     { id: 'ab', fromNodeId: 'a', toNodeId: 'b', kind: 'CORRIDOR', distanceMeters: 5, travelTimeSeconds: 5, accessible: true },
