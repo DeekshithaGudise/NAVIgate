@@ -108,7 +108,9 @@ export async function publishReviewedVersion(versionId: string, graph: PreparedG
     if (!version || version.status !== 'REVIEWED') throw new Error('Only a reviewed graph version can be published.');
     await tx.mapVersion.updateMany({ where: { blueprintId: version.blueprintId, status: 'PUBLISHED' }, data: { status: 'ARCHIVED' } });
     await createPublishedRows(tx, versionId, graph, scope);
-    return tx.mapVersion.update({ where: { id: versionId }, data: { status: 'PUBLISHED', publishedAt: new Date(), snapshot: { graph } as unknown as Prisma.InputJsonValue } });
+    const published = await tx.mapVersion.update({ where: { id: versionId }, data: { status: 'PUBLISHED', publishedAt: new Date(), snapshot: { graph } as unknown as Prisma.InputJsonValue } });
+    await tx.blueprint.update({ where: { id: version.blueprintId }, data: { status: 'READY' } });
+    return published;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 export async function createRollbackVersion(blueprintId: string, locationId: string, targetVersion: number, graph: PreparedGraph, scope: { buildingId: string; floorId: string }) {
@@ -116,12 +118,13 @@ export async function createRollbackVersion(blueprintId: string, locationId: str
     const target = await tx.mapVersion.findUnique({ where: { blueprintId_version: { blueprintId, version: targetVersion } } });
     if (!target || !['PUBLISHED', 'ARCHIVED'].includes(target.status)) throw new Error('The requested historical version does not exist or was never published.');
     const latest = await tx.mapVersion.findFirst({ where: { blueprintId }, orderBy: { version: 'desc' } });
+    await tx.mapVersion.updateMany({ where: { blueprintId, status: 'PUBLISHED' }, data: { status: 'ARCHIVED' } });
     const next = await tx.mapVersion.create({ data: {
       blueprintId, locationId, version: (latest?.version ?? 0) + 1, status: 'PUBLISHED', publishedAt: new Date(),
       snapshot: { graph, rollbackOfVersion: targetVersion } as unknown as Prisma.InputJsonValue,
     } });
-    await tx.mapVersion.updateMany({ where: { blueprintId, status: 'PUBLISHED' }, data: { status: 'ARCHIVED' } });
     await createPublishedRows(tx, next.id, graph, scope);
+    await tx.blueprint.update({ where: { id: blueprintId }, data: { status: 'READY' } });
     return next;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
