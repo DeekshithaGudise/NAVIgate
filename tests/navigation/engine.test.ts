@@ -57,6 +57,9 @@ test('alternative route generation returns a distinct path when one exists', () 
 test('graph validator catches cross-organization nodes and dangling graph scope', () => {
   const invalid = { ...graph, nodes: [...graph.nodes, { ...graph.nodes[0], id: 'foreign', organizationId: 'other-org' }] };
   assert.equal(validateNavigationGraph(invalid).valid, false);
+  const route = getRoute('a', 'e', invalid);
+  assert.equal(route.ok, false);
+  if (!route.ok) assert.equal(route.code, 'INVALID_GRAPH');
 });
 test('coordinate calibration round-trips and known-distance scale is computed', () => {
   const scale = calculateScale({ source: { x: 100, y: 0 }, knownDistanceMeters: 20 });
