@@ -81,9 +81,9 @@ export async function saveDraftVersion(blueprintId: string, locationId: string, 
   return prisma.$transaction(async tx => {
     const latest = await tx.mapVersion.findFirst({ where: { blueprintId }, orderBy: { version: 'desc' } });
     if (latest && (latest.status === 'DRAFT' || latest.status === 'REVIEWED')) {
-      return tx.mapVersion.update({ where: { id: latest.id }, data: { status: 'DRAFT', snapshot: { draft } as Prisma.InputJsonValue } });
+      return tx.mapVersion.update({ where: { id: latest.id }, data: { status: 'DRAFT', snapshot: { draft } as unknown as Prisma.InputJsonValue } });
     }
-    return tx.mapVersion.create({ data: { blueprintId, locationId, version: (latest?.version ?? 0) + 1, status: 'DRAFT', snapshot: { draft } as Prisma.InputJsonValue } });
+    return tx.mapVersion.create({ data: { blueprintId, locationId, version: (latest?.version ?? 0) + 1, status: 'DRAFT', snapshot: { draft } as unknown as Prisma.InputJsonValue } });
   });
 }
 export async function markVersionReviewed(versionId: string, graph: PreparedGraph, draft: StoredGraphDraft, calibration: BlueprintCalibration) {
