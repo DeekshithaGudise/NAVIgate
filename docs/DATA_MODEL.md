@@ -16,3 +16,5 @@ A stair/elevator/ramp transition is represented by an edge joining graph nodes o
 
 ## Demonstration data
 NMIT is created only by prisma/seed.ts. It is not a default tenant in domain services and can be removed without changing application code.
+## Versioned graph publication
+A Blueprint graph is stored as a draft, then marked REVIEWED by an administrator and published as an immutable MapVersion. Published NavigationNode and NavigationEdge rows are associated with that version. Re-publishing archives the prior version; rollback creates a new published version from a historical snapshot. A location can aggregate the currently published graph versions for its blueprints. The API currently uses a server-side shared administrator token as a bootstrap gate; it is not a substitute for organization-aware user authentication and role-based access control.
