@@ -29,7 +29,6 @@
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.1.5",
     "zustand": "^5.0.3",
-    "dxf-parser": "^1.1.2",
     "multer": "^2.0.2",
     "pdfjs-dist": "^4.10.38",
     "sharp": "^0.33.5",
