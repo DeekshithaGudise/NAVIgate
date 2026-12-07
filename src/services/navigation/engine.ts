@@ -42,7 +42,8 @@ function edgeCost(edge: NavigationEdge, options: SearchOptions): number {
   const conditions = options.conditions;
   if (conditions?.blockedEdgeIds?.includes(edge.id) || conditions?.closedEdgeIds?.includes(edge.id)) return Infinity;
   if (conditions?.restrictedEdgeIds?.includes(edge.id) || edge.restricted) {
-    if (!options.allowRestricted && !isAllowed(edge.accessTags, options.accessTags)) return Infinity;
+    const hasPermission = Boolean(options.accessTags?.length && edge.accessTags?.some(tag => options.accessTags!.includes(tag)));
+    if (!options.allowRestricted && !hasPermission) return Infinity;
   }
   if (edge.emergencyOnly && profile !== 'EMERGENCY_EVACUATION') return Infinity;
   if (!isAllowed(edge.accessTags, options.accessTags)) return Infinity;
