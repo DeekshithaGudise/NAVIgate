@@ -6,6 +6,7 @@ import DxfParser from 'dxf-parser';
 import sanitizeHtml from 'sanitize-html';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { createWorker } from 'tesseract.js';
+import {prisma} from '../models/prisma.js';
 
 const root=path.resolve(process.cwd(),'uploads');
 const originalDir=path.join(root,'original');
@@ -39,5 +40,12 @@ export async function processBlueprint(file:{path:string;originalname:string;siz
  const result:ProcessedBlueprint={id,originalFileName:safeName(file.originalname),format:ext.slice(1).toUpperCase(),originalPath:path.relative(root,file.path),processedPath:path.relative(root,path.join(processedDir,`${id}.json`)),metadata:{width,height,pages,units,coordinateSystem:ext==='.geojson'?'WGS84 longitude/latitude':'SOURCE_LOCAL_UNCALIBRATED',scaleKnown:false,orientationDegrees:0,sourceBytes:file.size},extractedText:lines.slice(0,500),detectedElements:detections,geometry,processing:{status:(!width||!height||!detections.length)?'MANUAL_SETUP_REQUIRED':'READY_FOR_REVIEW',warnings,processedAt:new Date().toISOString()}};
  await mkdir(originalDir,{recursive:true});await mkdir(processedDir,{recursive:true});await writeFile(path.join(processedDir,`${id}.json`),JSON.stringify(result,null,2));return result;
 }
-export async function persistCalibration(id:string,calibration:Record<string,unknown>){const target=path.join(processedDir,`${id}.json`);const current=JSON.parse(await readFile(target,'utf8')) as ProcessedBlueprint&{calibration?:Record<string,unknown>;databaseBlueprintId?:string};current.calibration=calibration;const calibrated=calibration.manualSetup!==true&&Number(calibration.metersPerPixel)>0;current.metadata.scaleKnown=calibrated;current.metadata.scaleMetersPerPixel=calibrated?Number(calibration.metersPerPixel):undefined;current.metadata.orientationDegrees=Number(calibration.orientationDegrees??0);current.metadata.coordinateSystem=String(calibration.units??current.metadata.coordinateSystem);current.processing.status='READY_FOR_REVIEW';current.processing.warnings=current.processing.warnings.filter(w=>!w.includes('manual setup'));current.processing.processedAt=new Date().toISOString();await writeFile(target,JSON.stringify(current,null,2));return current;}
+export async function persistCalibration(id:string,calibration:Record<string,unknown>){const target=path.join(processedDir,`${id}.json`);const current=JSON.parse(await readFile(target,'utf8')) as ProcessedBlueprint&{calibration?:Record<string,unknown>;databaseBlueprintId?:string};current.calibration=calibration;const calibrated=calibration.manualSetup!==true&&Number(calibration.metersPerPixel)>0;current.metadata.scaleKnown=calibrated;current.metadata.scaleMetersPerPixel=calibrated?Number(calibration.metersPerPixel):undefined;current.metadata.orientationDegrees=Number(calibration.orientationDegrees??0);current.metadata.coordinateSystem=String(calibration.units??current.metadata.coordinateSystem);current.processing.status='READY_FOR_REVIEW';current.processing.warnings=current.processing.warnings.filter(w=>!w.includes('manual setup'));current.processing.processedAt=new Date().toISOString();if(typeof calibration.locationId==='string'&&calibration.locationId){
+ const locationId=calibration.locationId;const floorId=typeof calibration.floorId==='string'&&calibration.floorId?calibration.floorId:undefined;
+ if(floorId){const floor=await prisma.floor.findFirst({where:{id:floorId,locationId}});if(!floor)throw new Error('Selected floor does not belong to the selected location.');}
+ const data={locationId,floorId,name:current.originalFileName,format:current.format,sourceUrl:`/uploads/${current.originalPath}`,coordinateSystem:{units:calibration.units??'UNKNOWN',orientationDegrees:current.metadata.orientationDegrees,scaleMetersPerPixel:current.metadata.scaleMetersPerPixel??null,sourceReference:current.metadata.coordinateSystem},metadata:current as unknown as object,status:'READY' as const};
+ const saved=floorId?await prisma.blueprint.upsert({where:{floorId},create:data,update:data}):await prisma.blueprint.create({data});
+ current.databaseBlueprintId=saved.id;
+ }
+ await writeFile(target,JSON.stringify(current,null,2));return current;}
 export {originalDir,processedDir,mimeByExt,allowed,extension};
