@@ -24,10 +24,15 @@ jobs:
           trap 'kill $PID 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:5173/ >/dev/null && curl -fsS http://127.0.0.1:4000/api/health >/dev/null; then
-              echo "Web and API servers responded successfully."
-              exit 0
+              break
             fi
             sleep 2
           done
-          cat /tmp/navigate-dev.log
-          exit 1
+          curl -fsS http://127.0.0.1:5173/ >/dev/null
+          curl -fsS http://127.0.0.1:4000/api/health >/dev/null
+          cat > /tmp/nav-demo.geojson <<'JSON'
+          {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Test path"},"geometry":{"type":"LineString","coordinates":[[77.5,13.0],[77.5001,13.0001]]}}]}
+          JSON
+          RESULT=$(curl -fsS -F "files=@/tmp/nav-demo.geojson;type=application/geo+json" http://127.0.0.1:4000/api/blueprints/upload)
+          ID=$(node -e 'const r=JSON.parse(process.argv[1]);if(!r.results?.[0]?.id)process.exit(1);process.stdout.write(r.results[0].id)' "$RESULT")
+          curl -fsS "http://127.0.0.1:4000/api/blueprints/$ID" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const b=JSON.parse(s);if(b.geometry?.type!=="FeatureCollection")process.exit(1);console.log("Blueprint upload and processed JSON retrieval passed.")})'
