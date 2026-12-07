@@ -32,4 +32,11 @@ Blueprint ingestion/processing, graph extraction, route computation, authenticat
 - Added temporary blocked/closed/restricted path overlays and route-impact detection.
 - Added NMIT sample-campus and independent synthetic-organization tests, plus CI test execution.
 
-Prompt 4 is not complete: Prisma graph publication, map version lifecycle, full polygon geometry editing, source-specific raster/CAD registration, production dynamic-condition storage and live crowd/hazard feeds remain future work.
+- Added administrator-gated draft review and transactional publication into version-scoped Prisma NavigationNode/NavigationEdge records.
+- Added MapVersion lifecycle (DRAFT → REVIEWED → PUBLISHED → ARCHIVED), immutable snapshots, version history and rollback as a new published version.
+- Added a location endpoint that aggregates the currently published blueprint graphs, plus a client service that feeds published graphs into the reusable route engine.
+- Added source-unit validation and geodesic distance conversion for WGS84 GeoJSON, plus direct metre/feet conversions. CAD drawing units are blocked until explicitly declared as metres or feet.
+- Added tests for geographic/feet conversions, disconnected graphs, invalid connections and calibration requirements.
+- Added server-side administrator token gate (NAVIGATE_ADMIN_TOKEN) for review, publish and rollback. This is a temporary bootstrap control, not full user authentication/RBAC.
+
+Prompt 4 remains in progress: cross-floor connector authoring, graph-wide multi-blueprint editing, full polygon/freehand geometry, calibrated raster/CAD coordinate registration, persistent dynamic conditions, live crowd/hazard feeds and production identity/RBAC remain outstanding.
