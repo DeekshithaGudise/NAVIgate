@@ -96,11 +96,12 @@ test('restricted areas are excluded unless the caller has an explicitly matching
     ...graph,
     edges: graph.edges.map(edge => edge.id === 'ab' ? { ...edge, restricted: true, accessTags: ['staff'] } : edge),
   };
-  const publicRoute = getRoute('a', 'e', restricted);
-  assert.equal(publicRoute.ok, true);
-  if (publicRoute.ok) assert.ok(!publicRoute.route.edgeIds.includes('ab'));
-  const staffRoute = getRoute('a', 'e', restricted, { accessTags: ['staff'] });
+  const conditions = { blockedEdgeIds: ['ac', 'ce'] };
+  const publicRoute = getRoute('a', 'e', restricted, { conditions });
+  assert.equal(publicRoute.ok, false);
+  const staffRoute = getRoute('a', 'e', restricted, { accessTags: ['staff'], conditions });
   assert.equal(staffRoute.ok, true);
+  if (staffRoute.ok) assert.ok(staffRoute.route.edgeIds.includes('ab'));
 });
 test('accessible routing reports a clear failure when every available connection is inaccessible', () => {
   const inaccessible: NavigationGraph = { ...graph, edges: graph.edges.map(edge => ({ ...edge, accessible: false })) };
