@@ -40,7 +40,7 @@ The Vite web app runs at `http://localhost:5173`; the API runs at `http://localh
 - `npm run db:generate`, `db:migrate`, `db:seed`, `db:studio` — Prisma workflows.
 
 ## Current milestone
-Prompt 1 establishes the universal project scaffold, domain contracts, database schema, API foundation and isolated NMIT demonstration seed. Blueprint image/vector processing, graph generation, routing algorithms, authentication and production deployment are subsequent milestones; they are not represented as completed features yet.
+Prompts 1 and 2 establish the universal project scaffold and the first blueprint ingestion/review pipeline. The ingestion milestone supports source upload, format-specific metadata/text extraction, first-pass DXF/GeoJSON geometry inspection, calibration review and structured persistence. Full raster room/wall segmentation, scanned-PDF OCR, point-level geometry editing, graph generation, routing algorithms, authentication and production deployment remain subsequent milestones.
 
 See [Architecture](docs/ARCHITECTURE.md), [Data Model](docs/DATA_MODEL.md), and [Changelog](CHANGELOG.md).
 
