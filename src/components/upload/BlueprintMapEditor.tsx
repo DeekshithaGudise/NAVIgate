@@ -13,7 +13,7 @@ const tools:Array<{kind:MapElementKind;label:string;shape:'area'|'point'}>=[
  {kind:'RESTROOM',label:'Restroom',shape:'point'},{kind:'POI',label:'Custom POI',shape:'point'}
 ];
 const uid=()=>globalThis.crypto?.randomUUID?.()??`map-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-const initial=(kind:MapElementKind,x:number,y:number):MapElement=>({id:uid(),kind,label:tools.find(t=>t.kind===kind)?.label??kind,x,y,width:kind==='ROOM'?130:kind==='CORRIDOR'?190:kind==='PARKING'?170:0,height:kind==='ROOM'?90:kind==='CORRIDOR'?48:kind==='PARKING'?110:0,rotation:0,description:'',category:kind,visible:true});
+const initial=(kind:MapElementKind,x:number,y:number):MapElement=>({id:uid(),kind,label:tools.find(t=>t.kind===kind)?.label??kind,x,y,width:kind==='ROOM'?130:kind==='CORRIDOR'?190:kind==='PARKING'?170:0,height:kind==='ROOM'?90:kind==='CORRIDOR'?48:kind==='PARKING'?110:0,rotation:0,floor:'',description:'',category:kind,visible:true});
 export function BlueprintMapEditor({blueprintId,backgroundUrl,sourceWidth=1000,sourceHeight=700,buildingName='Unassigned building',floorName='Unassigned floor'}:Props){
  const [elements,setElements]=useState<MapElement[]>([]),[selected,setSelected]=useState<string|null>(null),[tool,setTool]=useState<MapElementKind|null>(null);
  const [floors,setFloors]=useState(['Basement 2','Basement 1','Ground floor','First floor','Second floor','Third floor','Fourth floor',floorName]),[newFloor,setNewFloor]=useState('');
