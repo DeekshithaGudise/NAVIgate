@@ -58,3 +58,9 @@ The review workspace supports explicit selection of vector linework, editable bl
 
 
 The Prompt 3 branch adds an interactive normalized SVG map editor and validated editable-map JSON drafts. It remains a review-stage workflow; cross-floor graph publication and route-ready topology are not yet complete. See [Blueprint Ingestion](docs/BLUEPRINT_INGESTION.md).
+
+
+## Prompt 4 — Spatial intelligence and navigation engine (in progress)
+The branch now includes reusable coordinate calibration/transforms, review-only topology candidate generation, organization/location-scoped graph contracts, Dijkstra and A* search, shortest/fastest/accessibility routing profiles, alternative route candidates, route instructions, graph/route validation and dynamic blocked-path overlays. The engine has no React dependency. See [Navigation Engine](docs/NAVIGATION_ENGINE.md).
+
+This is the first implementation slice, not the completed Prompt 4 milestone. Candidate graph edges still require explicit review; Prisma graph publication, persistent map versions, full polygon geometry editing, live crowd/hazard feeds and production dynamic-condition storage remain outstanding. Automated navigation tests run through `npm test`.
