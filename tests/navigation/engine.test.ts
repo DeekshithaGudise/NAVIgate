@@ -87,3 +87,21 @@ test('the same engine routes an unrelated organization dataset without campus-sp
   assert.equal(result.ok, true);
   if (result.ok) { assert.equal(result.route.organizationId, 'hospital-network'); assert.equal(result.route.distanceMeters, 42); }
 });
+
+test('restricted areas are excluded unless the caller has an explicitly matching access tag', () => {
+  const restricted: NavigationGraph = {
+    ...graph,
+    edges: graph.edges.map(edge => edge.id === 'ab' ? { ...edge, restricted: true, accessTags: ['staff'] } : edge),
+  };
+  const publicRoute = getRoute('a', 'e', restricted);
+  assert.equal(publicRoute.ok, true);
+  if (publicRoute.ok) assert.ok(!publicRoute.route.edgeIds.includes('ab'));
+  const staffRoute = getRoute('a', 'e', restricted, { accessTags: ['staff'] });
+  assert.equal(staffRoute.ok, true);
+});
+test('accessible routing reports a clear failure when every available connection is inaccessible', () => {
+  const inaccessible: NavigationGraph = { ...graph, edges: graph.edges.map(edge => ({ ...edge, accessible: false })) };
+  const result = getAccessibleRoute('a', 'e', inaccessible);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, 'NO_ACCESSIBLE_PATH');
+});
