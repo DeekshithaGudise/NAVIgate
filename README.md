@@ -43,3 +43,12 @@ The Vite web app runs at `http://localhost:5173`; the API runs at `http://localh
 Prompt 1 establishes the universal project scaffold, domain contracts, database schema, API foundation and isolated NMIT demonstration seed. Blueprint image/vector processing, graph generation, routing algorithms, authentication and production deployment are subsequent milestones; they are not represented as completed features yet.
 
 See [Architecture](docs/ARCHITECTURE.md), [Data Model](docs/DATA_MODEL.md), and [Changelog](CHANGELOG.md).
+
+## Blueprint Intelligence (Prompt 2)
+- Upload PDF, PNG, JPG/JPEG, SVG, DXF and GeoJSON plans in batches (12 files, 35 MB each).
+- Preserve originals under `uploads/original/` and write structured processing records under `uploads/processed/`.
+- Extract PDF text/dimensions, image dimensions and OCR labels, SVG dimensions/text, DXF bounds/entity counts, and normalized GeoJSON features.
+- Review candidate labels, set scale and orientation, confirm boundary, record entrance/exit labels, and optionally associate the plan with a location/building/floor.
+- Calibrated blueprints can be persisted in PostgreSQL when associated with a location.
+
+See [Blueprint Ingestion](docs/BLUEPRINT_INGESTION.md) for supported processing paths and current limitations. Detection is assistive, not authoritative: OCR/vector candidates require human review. Scanned PDF OCR, full CAD topology conversion, automatic wall/room segmentation, click-to-draw geometry editing, background processing and production object storage remain follow-on work.
