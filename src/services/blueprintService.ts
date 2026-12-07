@@ -12,3 +12,8 @@ export async function fetchLocationOptions():Promise<LocationOption[]>{const res
 export type StudioNodeKind='ENTRANCE'|'JUNCTION'|'DESTINATION'|'ELEVATOR'|'STAIR'|'RAMP'|'EXIT'|'TRANSIT';
 export interface StudioDraft {version:1;coordinateSpace:'BLUEPRINT_LOCAL';sourceUnits:string;reviewStatus:'DRAFT';nodes:Array<{id:string;label:string;kind:StudioNodeKind;x:number;y:number}>;edges:Array<{id:string;fromNodeId:string;toNodeId:string;kind:'CORRIDOR';distance:number;accessible:boolean;bidirectional:boolean}>;}
 export async function saveBlueprintStudio(id:string,draft:StudioDraft){const response=await fetch(`${API}/blueprints/${id}/studio`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({draft})});const body=await response.json();if(!response.ok)throw new Error(body.error??'Could not save graph draft.');return body.blueprint;}
+
+export type MapElementKind='ROOM'|'CORRIDOR'|'PARKING'|'ENTRANCE'|'EXIT'|'DOOR'|'STAIR'|'ELEVATOR'|'ESCALATOR'|'RAMP'|'RECEPTION'|'EMERGENCY_EXIT'|'RESTROOM'|'POI';
+export interface MapElement {id:string;kind:MapElementKind;label:string;x:number;y:number;width:number;height:number;rotation:number;description?:string;category:string;visible:boolean;}
+export interface EditableMapDraft {version:1;coordinateSpace:'NORMALIZED_BLUEPRINT';canvas:{width:1000;height:700};building:string;floor:string;elements:MapElement[];}
+export async function saveBlueprintMap(id:string,map:EditableMapDraft){const response=await fetch(`${API}/blueprints/${id}/map`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({map})});const body=await response.json();if(!response.ok)throw new Error(body.error??'Could not save editable map.');return body.blueprint;}
