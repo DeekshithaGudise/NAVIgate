@@ -35,7 +35,7 @@ Blueprint ingestion/processing, graph extraction, route computation, authenticat
 - Added administrator-gated draft review and transactional publication into version-scoped Prisma NavigationNode/NavigationEdge records.
 - Added MapVersion lifecycle (DRAFT → REVIEWED → PUBLISHED → ARCHIVED), immutable snapshots, version history and rollback as a new published version.
 - Added a location endpoint that aggregates the currently published blueprint graphs, plus a client service that feeds published graphs into the reusable route engine.
-- Added source-unit validation and geodesic distance conversion for WGS84 GeoJSON, plus direct metre/feet conversions. CAD drawing units are blocked until explicitly declared as metres or feet.
+- Added source-unit validation and geodesic distance conversion for WGS84 GeoJSON, plus direct metre/feet conversions. DXF drawing units require an explicit METERS/FEET declaration; pixel scale is never applied to CAD coordinates.
 - Added tests for geographic/feet conversions, disconnected graphs, invalid connections and calibration requirements.
 - Added server-side administrator token gate (NAVIGATE_ADMIN_TOKEN) for review, publish and rollback. This is a temporary bootstrap control, not full user authentication/RBAC.
 
