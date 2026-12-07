@@ -35,6 +35,12 @@ enum EdgeKind {
   OUTDOOR_PATH
   CONNECTOR
 }
+enum MapVersionStatus {
+  DRAFT
+  REVIEWED
+  PUBLISHED
+  ARCHIVED
+}
 enum IssueStatus {
   OPEN
   IN_REVIEW
@@ -69,6 +75,7 @@ model Location {
   destinations   Destination[]
   layers         MapLayer[]
   issues         IssueReport[]
+  mapVersions    MapVersion[]
   createdAt      DateTime         @default(now())
   @@index([organizationId])
 }
@@ -113,6 +120,7 @@ model Blueprint {
   status           BlueprintStatus @default(DRAFT)
   createdAt        DateTime        @default(now())
   layers           MapLayer[]
+  versions         MapVersion[]
 }
 model NavigationNode {
   id           String           @id @default(cuid())
@@ -129,6 +137,8 @@ model NavigationNode {
   longitude    Float?
   label        String?
   accessible   Boolean          @default(true)
+  mapVersionId String?
+  mapVersion   MapVersion?      @relation(fields: [mapVersionId], references: [id], onDelete: Cascade)
   outgoing     NavigationEdge[] @relation("EdgeFrom")
   incoming     NavigationEdge[] @relation("EdgeTo")
   destinations Destination[]
@@ -145,9 +155,29 @@ model NavigationEdge {
   bidirectional     Boolean        @default(true)
   accessible        Boolean        @default(true)
   travelTimeSeconds Float?
+  mapVersionId      String?
+  mapVersion        MapVersion?    @relation(fields: [mapVersionId], references: [id], onDelete: Cascade)
+  @@index([mapVersionId])
   @@index([fromNodeId])
   @@index([toNodeId])
 }
+model MapVersion {
+  id          String           @id @default(cuid())
+  locationId  String
+  location    Location         @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  blueprintId String
+  blueprint   Blueprint        @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+  version     Int
+  status      MapVersionStatus @default(DRAFT)
+  snapshot    Json
+  createdAt   DateTime         @default(now())
+  publishedAt DateTime?
+  nodes       NavigationNode[]
+  edges       NavigationEdge[]
+  @@unique([blueprintId, version])
+  @@index([locationId, status])
+}
+
 model Category {
   id             String        @id @default(cuid())
   organizationId String?
