@@ -83,7 +83,8 @@ export async function publishStudioDraft(req:Request,res:Response,next:NextFunct
  const context=await loadPublishContext(id);
  const version=await prisma.mapVersion.findFirst({where:{blueprintId:context.blueprint.id,status:'REVIEWED'},orderBy:{version:'desc'}});
  if(!version){res.status(409).json({error:'An administrator must review the latest saved draft before publishing.'});return;}
- const graph=prepareGraphForPublication(context.current.studioDraft as StoredGraphDraft,context.calibration,{organizationId:context.blueprint.location.organizationId,locationId:context.blueprint.locationId});
+ const reviewedSnapshot=version.snapshot as any;
+ const graph=prepareGraphForPublication(reviewedSnapshot.draft as StoredGraphDraft,reviewedSnapshot.calibration as BlueprintCalibration,{organizationId:context.blueprint.location.organizationId,locationId:context.blueprint.locationId});
  const published=await publishReviewedVersion(version.id,graph,{buildingId:context.building.id,floorId:context.floor.id});
  context.current.studioDraft.reviewStatus='PUBLISHED';context.current.publishedVersion=published.version;context.current.publishedAt=published.publishedAt?.toISOString();await writeFile(context.target,JSON.stringify(context.current,null,2));
  res.json({version:{id:published.id,version:published.version,status:published.status,publishedAt:published.publishedAt},nodeCount:graph.nodes.length,edgeCount:graph.edges.length});
