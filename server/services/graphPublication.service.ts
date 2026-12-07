@@ -36,8 +36,8 @@ function haversine(a: { latitude: number; longitude: number }, b: { latitude: nu
 export function prepareGraphForPublication(draft: StoredGraphDraft, calibration: BlueprintCalibration, scope: { organizationId: string; locationId: string }): PreparedGraph {
   if (!draft || draft.version !== 1 || draft.coordinateSpace !== 'BLUEPRINT_LOCAL' || draft.reviewStatus !== 'DRAFT' || !Array.isArray(draft.nodes) || !Array.isArray(draft.edges)) throw new Error('The saved graph draft format is invalid.');
   if (!calibration || calibration.locationId !== scope.locationId || !calibration.buildingId || !calibration.floorId) throw new Error('Associate this blueprint with a location, building and floor before publishing.');
-  if (calibration.manualSetup === true || calibration.buildingBoundaryConfirmed !== true) throw new Error('Complete calibration and confirm the building boundary before publishing.');
   const units = String(calibration.units ?? '').toUpperCase();
+  if ((calibration.manualSetup === true && units !== 'DEGREES') || calibration.buildingBoundaryConfirmed !== true) throw new Error('Complete calibration and confirm the building boundary before publishing.');
   if (!allowedUnits.has(units) || String(draft.sourceUnits).toUpperCase() !== units) {
     throw new Error('Graph source units and confirmed calibration units must match. Geographic GeoJSON must be calibrated as DEGREES. CAD drawing units need an explicit source-unit calibration before publishing.');
   }
