@@ -17,13 +17,13 @@ const graph: NavigationGraph = {
   edges: [
     { id: 'ab', fromNodeId: 'a', toNodeId: 'b', kind: 'CORRIDOR', distanceMeters: 5, travelTimeSeconds: 5, accessible: true },
     { id: 'bd', fromNodeId: 'b', toNodeId: 'd', kind: 'ELEVATOR', distanceMeters: 3, travelTimeSeconds: 12, accessible: true },
-    { id: 'de', fromNodeId: 'd', toNodeId: 'e', kind: 'OUTDOOR_PATH', distanceMeters: 10, travelTimeSeconds: 10, accessible: true },
+    { id: 'de', fromNodeId: 'd', toNodeId: 'e', kind: 'CORRIDOR', distanceMeters: 10, travelTimeSeconds: 10, accessible: true },
     { id: 'ac', fromNodeId: 'a', toNodeId: 'c', kind: 'CORRIDOR', distanceMeters: 8, travelTimeSeconds: 4, accessible: true },
     { id: 'ce', fromNodeId: 'c', toNodeId: 'e', kind: 'STAIR', distanceMeters: 8, travelTimeSeconds: 8, accessible: true },
   ],
 };
 
-test('Dijkstra returns the shortest-distance path across buildings and floors', () => {
+test('Dijkstra returns the shortest-distance path through the NMIT sample building and floors', () => {
   const route = getShortestPath('a', 'e', graph);
   assert.ok(route);
   assert.equal(route.distanceMeters, 16);
