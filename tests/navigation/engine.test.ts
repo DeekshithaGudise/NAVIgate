@@ -108,3 +108,20 @@ test('accessible routing reports a clear failure when every available connection
   assert.equal(result.ok, false);
   if (!result.ok) assert.equal(result.code, 'NO_ACCESSIBLE_PATH');
 });
+
+test('Dijkstra traverses a large organization-neutral graph without recursive stack growth', () => {
+  const nodes = Array.from({ length: 1200 }, (_, index) => ({
+    id: `n-${index}`, organizationId: 'large-tenant', locationId: 'large-site',
+    kind: index === 0 ? 'ENTRANCE' as const : index === 1199 ? 'DESTINATION' as const : 'JUNCTION' as const,
+    x: index, y: 0, coordinateUnits: 'METERS' as const,
+  }));
+  const edges = Array.from({ length: 1199 }, (_, index) => ({
+    id: `e-${index}`, fromNodeId: `n-${index}`, toNodeId: `n-${index + 1}`,
+    kind: 'CORRIDOR' as const, distanceMeters: 1,
+  }));
+  const large: NavigationGraph = { organizationId: 'large-tenant', locationId: 'large-site', nodes, edges };
+  const route = getShortestPath('n-0', 'n-1199', large);
+  assert.ok(route);
+  assert.equal(route.distanceMeters, 1199);
+  assert.equal(route.nodeIds.length, 1200);
+});
