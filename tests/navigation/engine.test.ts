@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getAccessibleRoute, getAlternativeRoutes, getRoute, getShortestPath, isRouteAffectedByConditions, updateBlockedPaths, validateNavigationGraph } from '../../src/services/navigation/engine';
+import { blueprintToMeters, calculateScale, haversineDistanceMeters, metersToBlueprint } from '../../src/services/spatial/coordinates';
+import { buildTopologyCandidates, addVerifiedConnection } from '../../src/services/topology/topology';
+import type { NavigationGraph } from '../../src/services/navigation/types';
+
+const graph: NavigationGraph = {
+  organizationId: 'sample-org', locationId: 'sample-campus', version: '1',
+  nodes: [
+    { id: 'a', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'north', floorId: 'g', kind: 'ENTRANCE', x: 0, y: 0, coordinateUnits: 'METERS', accessible: true },
+    { id: 'b', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'north', floorId: 'g', kind: 'JUNCTION', x: 5, y: 0, coordinateUnits: 'METERS', accessible: true },
+    { id: 'c', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'north', floorId: 'g', kind: 'JUNCTION', x: 0, y: 8, coordinateUnits: 'METERS', accessible: true },
+    { id: 'd', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'north', floorId: '1', kind: 'ELEVATOR', x: 5, y: 0, coordinateUnits: 'LOCAL', accessible: true },
+    { id: 'e', organizationId: 'sample-org', locationId: 'sample-campus', buildingId: 'south', floorId: 'g', kind: 'DESTINATION', x: 15, y: 0, coordinateUnits: 'LOCAL', accessible: true },
+  ],
+  edges: [
+    { id: 'ab', fromNodeId: 'a', toNodeId: 'b', kind: 'CORRIDOR', distanceMeters: 5, travelTimeSeconds: 5, accessible: true },
+    { id: 'bd', fromNodeId: 'b', toNodeId: 'd', kind: 'ELEVATOR', distanceMeters: 3, travelTimeSeconds: 12, accessible: true },
+    { id: 'de', fromNodeId: 'd', toNodeId: 'e', kind: 'OUTDOOR_PATH', distanceMeters: 10, travelTimeSeconds: 10, accessible: true },
+    { id: 'ac', fromNodeId: 'a', toNodeId: 'c', kind: 'STAIR', distanceMeters: 8, travelTimeSeconds: 4, accessible: false },
+    { id: 'ce', fromNodeId: 'c', toNodeId: 'e', kind: 'CORRIDOR', distanceMeters: 8, travelTimeSeconds: 8, accessible: true },
+  ],
+};
+
+test('Dijkstra returns the shortest-distance path across buildings and floors', () => {
+  const route = getShortestPath('a', 'e', graph);
+  assert.ok(route);
+  assert.equal(route.distanceMeters, 18);
+  assert.deepEqual(route.nodeIds, ['a', 'b', 'd', 'e']);
+});
+test('A* route service returns a valid route and fastest profile uses travel time', () => {
+  const result = getRoute('a', 'e', graph, { profile: 'FASTEST' });
+  assert.equal(result.ok, true);
+  if (result.ok) { assert.deepEqual(result.route.nodeIds, ['a', 'c', 'e']); assert.equal(result.route.durationSeconds, 12); }
+});
+test('wheelchair profile excludes inaccessible stair connection and returns an accessible alternative', () => {
+  const result = getAccessibleRoute('a', 'e', graph);
+  assert.equal(result.ok, true);
+  if (result.ok) assert.ok(!result.route.edgeIds.includes('ac'));
+});
+test('blocked paths trigger a different route and route-impact detection', () => {
+  const original = getRoute('a', 'e', graph);
+  assert.equal(original.ok, true);
+  if (!original.ok) return;
+  const conditions = updateBlockedPaths({}, ['ab']);
+  assert.equal(isRouteAffectedByConditions(original.route, conditions), true);
+  const rerouted = getRoute('a', 'e', graph, { conditions });
+  assert.equal(rerouted.ok, true);
+  if (rerouted.ok) assert.ok(!rerouted.route.edgeIds.includes('ab'));
+});
+test('alternative route generation returns a distinct path when one exists', () => {
+  const alternatives = getAlternativeRoutes('a', 'e', graph, { maxAlternatives: 2 });
+  assert.ok(alternatives.length >= 1);
+  assert.notDeepEqual(alternatives[0].edgeIds, getShortestPath('a', 'e', graph)?.edgeIds);
+});
+test('graph validator catches cross-organization nodes and dangling graph scope', () => {
+  const invalid = { ...graph, nodes: [...graph.nodes, { ...graph.nodes[0], id: 'foreign', organizationId: 'other-org' }] };
+  assert.equal(validateNavigationGraph(invalid).valid, false);
+});
+test('coordinate calibration round-trips and known-distance scale is computed', () => {
+  const scale = calculateScale({ source: { x: 100, y: 0 }, knownDistanceMeters: 20 });
+  assert.equal(scale.valid, true); assert.equal(scale.metersPerUnit, 0.2);
+  const reference = { originX: 10, originY: 20, rotationDegrees: 90, metersPerUnit: 0.5, units: 'PIXEL' as const };
+  const point = { x: 30, y: 20 }, converted = blueprintToMeters(point, reference), restored = metersToBlueprint(converted, reference);
+  assert.ok(Math.abs(restored.x - point.x) < 1e-8); assert.ok(Math.abs(restored.y - point.y) < 1e-8);
+  assert.ok(haversineDistanceMeters({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 0.001 }) > 100);
+});
+test('topology creates review-only nodes and requires explicit verified edges', () => {
+  const elements = [{ id: 'room-1', kind: 'ROOM' as const, label: 'Room 1', x: 0, y: 0, width: 10, height: 10, rotation: 0, floor: 'g', category: 'room', visible: true }];
+  const candidate = buildTopologyCandidates(elements, { organizationId: 'tenant-2', locationId: 'site-2' });
+  assert.equal(candidate.requiresReview, true); assert.equal(candidate.graph.edges.length, 0);
+  const connected = addVerifiedConnection(candidate.graph, { id: 'edge-1', fromNodeId: candidate.graph.nodes[0].id, toNodeId: 'other', kind: 'DOOR', distanceMeters: 1 });
+  assert.equal(connected.edges.length, 1);
+});
