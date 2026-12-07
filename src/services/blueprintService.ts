@@ -8,3 +8,7 @@ export const acceptedBlueprintFormats:BlueprintFormat[]=['PDF','PNG','JPG','JPEG
 
 export interface LocationOption {id:string;name:string;buildings:Array<{id:string;name:string;floors:Array<{id:string;name:string;level:number}>}>;}
 export async function fetchLocationOptions():Promise<LocationOption[]>{const response=await fetch(`${API}/locations`);if(!response.ok)throw new Error('Unable to load locations.');return response.json();}
+
+export type StudioNodeKind='ENTRANCE'|'JUNCTION'|'DESTINATION'|'ELEVATOR'|'STAIR'|'RAMP'|'EXIT'|'TRANSIT';
+export interface StudioDraft {version:1;coordinateSpace:'BLUEPRINT_LOCAL';sourceUnits:string;reviewStatus:'DRAFT';nodes:Array<{id:string;label:string;kind:StudioNodeKind;x:number;y:number}>;edges:Array<{id:string;fromNodeId:string;toNodeId:string;kind:'CORRIDOR';distance:number;accessible:boolean;bidirectional:boolean}>;}
+export async function saveBlueprintStudio(id:string,draft:StudioDraft){const response=await fetch(`${API}/blueprints/${id}/studio`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({draft})});const body=await response.json();if(!response.ok)throw new Error(body.error??'Could not save graph draft.');return body.blueprint;}
