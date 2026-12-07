@@ -5,7 +5,7 @@ import {PdfPreview} from '../components/upload/PdfPreview';
 import {VectorPreview} from '../components/upload/VectorPreview';
 type QueueFile={file:File;preview:string;error?:string};
 const MAX=35*1024*1024, accept='.pdf,.png,.jpg,.jpeg,.svg,.dxf,.geojson';
-const API_ORIGIN=(import.meta.env.VITE_API_URL??import.meta.env.VITE_API_BASE_URL??'http://localhost:4000/api').replace(/\\/api\\/?$/,'');
+const API_ORIGIN=(import.meta.env.VITE_API_URL??import.meta.env.VITE_API_BASE_URL??'http://localhost:4000/api').replace(/\/api\/?$/,'');
 function size(n:number){return n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';}
 function SourcePreview({item}:{item:BlueprintFileResult}){const url=`${API_ORIGIN}/uploads/${item.originalPath.replace(/\\/g,'/')}`;if(['PNG','JPG','JPEG','SVG'].includes(item.format))return <div className="bp-source-preview"><img src={url} alt="Uploaded blueprint preview"/></div>;if(item.format==='PDF')return <PdfPreview src={url}/>;if(item.format==='DXF'||item.format==='GEOJSON')return <VectorPreview item={item}/>;return <div className="bp-preview-placeholder"><FileImage size={28}/><strong>{item.format} source preserved</strong><span>{item.metadata.width||'—'} × {item.metadata.height||'—'} {item.metadata.units??'source units'}</span><small>Vector / geographic source is available in the processed representation.</small></div>;}
 export function UploadPage(){
