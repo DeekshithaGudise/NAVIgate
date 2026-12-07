@@ -5,11 +5,42 @@ datasource db {
   provider = "postgresql"
   url = env("DATABASE_URL")
 }
-enum MapEnvironment { INDOOR OUTDOOR HYBRID }
-enum BlueprintStatus { DRAFT PROCESSING READY FAILED }
-enum NodeKind { ENTRANCE JUNCTION DESTINATION ELEVATOR STAIR RAMP EXIT TRANSIT }
-enum EdgeKind { CORRIDOR DOOR STAIR ELEVATOR RAMP OUTDOOR_PATH CONNECTOR }
-enum IssueStatus { OPEN IN_REVIEW RESOLVED REJECTED }
+enum MapEnvironment {
+  INDOOR
+  OUTDOOR
+  HYBRID
+}
+enum BlueprintStatus {
+  DRAFT
+  PROCESSING
+  READY
+  FAILED
+}
+enum NodeKind {
+  ENTRANCE
+  JUNCTION
+  DESTINATION
+  ELEVATOR
+  STAIR
+  RAMP
+  EXIT
+  TRANSIT
+}
+enum EdgeKind {
+  CORRIDOR
+  DOOR
+  STAIR
+  ELEVATOR
+  RAMP
+  OUTDOOR_PATH
+  CONNECTOR
+}
+enum IssueStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+}
 
 model Organization {
   id          String     @id @default(cuid())
@@ -42,16 +73,16 @@ model Location {
   @@index([organizationId])
 }
 model Building {
-  id          String           @id @default(cuid())
-  locationId  String
-  location    Location         @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  name        String
-  code        String?
-  latitude    Float?
-  longitude   Float?
-  floors      Floor[]
+  id           String           @id @default(cuid())
+  locationId   String
+  location     Location         @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name         String
+  code         String?
+  latitude     Float?
+  longitude    Float?
+  floors       Floor[]
   destinations Destination[]
-  nodes       NavigationNode[]
+  nodes        NavigationNode[]
   @@index([locationId])
 }
 model Floor {
@@ -69,37 +100,37 @@ model Floor {
   @@unique([buildingId, level])
 }
 model Blueprint {
-  id                String          @id @default(cuid())
-  locationId        String
-  location          Location        @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  floorId           String?         @unique
-  floor             Floor?          @relation(fields: [floorId], references: [id], onDelete: SetNull)
-  name              String
-  format            String
-  sourceUrl         String?
-  coordinateSystem  Json
-  metadata          Json
-  status            BlueprintStatus @default(DRAFT)
-  createdAt         DateTime        @default(now())
-  layers            MapLayer[]
+  id               String          @id @default(cuid())
+  locationId       String
+  location         Location        @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  floorId          String?         @unique
+  floor            Floor?          @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  name             String
+  format           String
+  sourceUrl        String?
+  coordinateSystem Json
+  metadata         Json
+  status           BlueprintStatus @default(DRAFT)
+  createdAt        DateTime        @default(now())
+  layers           MapLayer[]
 }
 model NavigationNode {
-  id          String           @id @default(cuid())
-  locationId  String
-  location    Location         @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  buildingId  String?
-  building    Building?        @relation(fields: [buildingId], references: [id], onDelete: SetNull)
-  floorId     String?
-  floor       Floor?           @relation(fields: [floorId], references: [id], onDelete: SetNull)
-  kind        NodeKind
-  x           Float
-  y           Float
-  latitude    Float?
-  longitude   Float?
-  label       String?
-  accessible  Boolean          @default(true)
-  outgoing    NavigationEdge[] @relation("EdgeFrom")
-  incoming    NavigationEdge[] @relation("EdgeTo")
+  id           String           @id @default(cuid())
+  locationId   String
+  location     Location         @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  buildingId   String?
+  building     Building?        @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  floorId      String?
+  floor        Floor?           @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  kind         NodeKind
+  x            Float
+  y            Float
+  latitude     Float?
+  longitude    Float?
+  label        String?
+  accessible   Boolean          @default(true)
+  outgoing     NavigationEdge[] @relation("EdgeFrom")
+  incoming     NavigationEdge[] @relation("EdgeTo")
   destinations Destination[]
   @@index([locationId, floorId])
 }
@@ -129,21 +160,21 @@ model Category {
   @@unique([organizationId, slug])
 }
 model Destination {
-  id             String         @id @default(cuid())
-  locationId     String
-  location       Location       @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  buildingId     String?
-  building       Building?      @relation(fields: [buildingId], references: [id], onDelete: SetNull)
-  floorId        String?
-  floor          Floor?         @relation(fields: [floorId], references: [id], onDelete: SetNull)
-  nodeId         String?
-  node           NavigationNode? @relation(fields: [nodeId], references: [id], onDelete: SetNull)
-  categoryId     String
-  category       Category       @relation(fields: [categoryId], references: [id])
-  name           String
-  description    String?
+  id              String          @id @default(cuid())
+  locationId      String
+  location        Location        @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  buildingId      String?
+  building        Building?       @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  floorId         String?
+  floor           Floor?          @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  nodeId          String?
+  node            NavigationNode? @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+  categoryId      String
+  category        Category        @relation(fields: [categoryId], references: [id])
+  name            String
+  description     String?
   searchableTerms String[]
-  accessible     Boolean        @default(true)
+  accessible      Boolean         @default(true)
   @@index([locationId, name])
 }
 model MapLayer {
