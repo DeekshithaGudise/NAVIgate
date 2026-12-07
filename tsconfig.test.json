@@ -8,6 +8,8 @@
     "src/services/navigation/**/*.ts",
     "src/services/spatial/**/*.ts",
     "src/services/topology/**/*.ts",
+    "server/services/graphPublication.service.ts",
+    "server/models/prisma.ts",
     "tests/**/*.ts"
   ]
 }
