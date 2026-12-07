@@ -37,6 +37,15 @@ function isAllowed(tags: string[] | undefined, allowed: string[] | undefined): b
   if (!tags?.length) return true;
   return Boolean(allowed?.length && tags.some(tag => allowed.includes(tag)));
 }
+function nodeAllowed(node: NavigationNode, options: SearchOptions): boolean {
+  if (options.conditions?.blockedNodeIds?.includes(node.id) || options.conditions?.restrictedNodeIds?.includes(node.id)) return false;
+  if (node.restricted && !options.allowRestricted) {
+    const hasPermission = Boolean(options.accessTags?.length && node.accessTags?.some(tag => options.accessTags!.includes(tag)));
+    if (!hasPermission) return false;
+  }
+  return isAllowed(node.accessTags, options.accessTags) && !(accessibilityOf(options).wheelchair && node.accessible === false);
+}
+
 function edgeCost(edge: NavigationEdge, options: SearchOptions): number {
   const profile = profileOf(options);
   const accessibility = accessibilityOf(options);
@@ -136,8 +145,7 @@ function searchPath(startId: string, destinationId: string, graph: NavigationGra
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   const start = nodes.get(startId), destination = nodes.get(destinationId);
   if (!start || !destination || options.bannedNodeIds?.has(startId) || options.bannedNodeIds?.has(destinationId)) return null;
-  const accessibility = accessibilityOf(options);
-  if (accessibility.wheelchair && (start.accessible === false || destination.accessible === false)) return null;
+  if (!nodeAllowed(start, options) || !nodeAllowed(destination, options)) return null;
   const links = adjacency(graph), queue = new MinPriorityQueue();
   const g = new Map<string, number>([[startId, 0]]);
   const f = new Map<string, number>([[startId, useAStar ? heuristic(start, destination, profileOf(options)) : 0]]);
@@ -149,9 +157,9 @@ function searchPath(startId: string, destinationId: string, graph: NavigationGra
     if (entry.priority > (f.get(current) ?? Infinity) + EPSILON) continue;
     if (current === destinationId) return reconstruct(current, cameFrom, g, graph, options);
     for (const { edge, next } of links.get(current) ?? []) {
-      if (options.bannedEdgeIds?.has(edge.id) || options.bannedNodeIds?.has(next) || options.conditions?.blockedNodeIds?.includes(next) || options.conditions?.restrictedNodeIds?.includes(next)) continue;
+      if (options.bannedEdgeIds?.has(edge.id) || options.bannedNodeIds?.has(next)) continue;
       const nextNode = nodes.get(next)!;
-      if (accessibility.wheelchair && nextNode.accessible === false) continue;
+      if (!nodeAllowed(nextNode, options)) continue;
       const cost = edgeCost(edge, options);
       if (!Number.isFinite(cost)) continue;
       const tentative = (g.get(current) ?? Infinity) + cost;
@@ -273,7 +281,10 @@ export function validateRoute(route: NavigationRoute, graph: NavigationGraph, op
   if (route.edgeIds.length !== Math.max(0, route.nodeIds.length - 1)) issues.push('Route edge and node sequence lengths are inconsistent.');
   const nodeMap = new Map(graph.nodes.map(node => [node.id, node])), edgeMap = new Map(graph.edges.map(edge => [edge.id, edge]));
   for (let i = 0; i < route.nodeIds.length; i++) if (!nodeMap.has(route.nodeIds[i])) issues.push(`Route references missing node ${route.nodeIds[i]}.`);
-  if (accessibilityOf(options).wheelchair && route.nodeIds.some(id => nodeMap.get(id)?.accessible === false)) issues.push('Route contains a node marked inaccessible.');
+  for (const id of route.nodeIds) {
+    const node = nodeMap.get(id);
+    if (node && !nodeAllowed(node, options)) issues.push(`Node ${id} is unavailable or restricted for this route profile.`);
+  }
   for (let i = 0; i < route.edgeIds.length; i++) {
     const edge = edgeMap.get(route.edgeIds[i]);
     if (!edge) { issues.push(`Route references missing edge ${route.edgeIds[i]}.`); continue; }
