@@ -1,5 +1,5 @@
 import {useMemo,useRef,useState} from 'react';
-import {ArrowDown,ArrowUp,Check,ChevronDown,Expand,Grid3X3,Layers,Minus,MousePointer2,Move,Plus,Redo2,RotateCw,Save,Undo2,ZoomIn,ZoomOut} from 'lucide-react';
+import {Check,ChevronDown,Expand,Grid3X3,Layers,MousePointer2,Move,Redo2,Save,Undo2,ZoomIn,ZoomOut} from 'lucide-react';
 import {saveBlueprintMap,type MapElement,type MapElementKind} from '../../services/blueprintService';
 
 type Props={blueprintId:string;backgroundUrl?:string;sourceWidth?:number;sourceHeight?:number;buildingName?:string;floorName?:string};
@@ -43,7 +43,7 @@ export function BlueprintMapEditor({blueprintId,backgroundUrl,sourceWidth=1000,s
   <div className="bp-map-workspace">
    <aside className="bp-map-tools"><strong>Map elements</strong>{sortedTools.map(t=><button key={t.kind} className={tool===t.kind?'active':''} onClick={()=>setTool(t.kind)}><span className={`bp-tool-symbol ${t.shape}`}/>{t.label}</button>)}</aside>
    <div className="bp-map-stage">
-    <svg ref={svg} viewBox="0 0 1000 700" role="img" aria-label="Editable blueprint canvas" onPointerDown={e=>{if(tool)place(e);else if(panMode||e.target===svg.current){const p=point(e);pan.current={x:e.clientX,y:e.clientY,ox:offset.x,oy:offset.y};}}} onPointerMove={e=>{move(e);if(pan.current){setOffset({x:pan.current.ox+e.clientX-pan.current.x,y:pan.current.oy+e.clientY-pan.current.y});}}} onPointerUp={()=>{endMove();pan.current=null;}} onWheel={e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(z=>Math.max(.35,Math.min(3,z*(e.deltaY<0?1.1:.9))));}}} style={{transform:`translate(${offset.x}px,${offset.y}px) scale(${zoom})`}}>
+    <svg ref={svg} viewBox="0 0 1000 700" role="img" aria-label="Editable blueprint canvas" onPointerDown={e=>{if(tool)place(e);else if(panMode||e.target===svg.current){pan.current={x:e.clientX,y:e.clientY,ox:offset.x,oy:offset.y};}}} onPointerMove={e=>{move(e);if(pan.current){setOffset({x:pan.current.ox+e.clientX-pan.current.x,y:pan.current.oy+e.clientY-pan.current.y});}}} onPointerUp={()=>{endMove();pan.current=null;}} onWheel={e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(z=>Math.max(.35,Math.min(3,z*(e.deltaY<0?1.1:.9))));}}} style={{transform:`translate(${offset.x}px,${offset.y}px) scale(${zoom})`}}>
      <rect width="1000" height="700" fill="#f4f7fa" pointerEvents="none"/>
      {grid&&<defs><pattern id="bp-editor-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="#dce5ee" strokeWidth="1"/></pattern></defs>}
      {grid&&<rect width="1000" height="700" fill="url(#bp-editor-grid)" pointerEvents="none"/>}
