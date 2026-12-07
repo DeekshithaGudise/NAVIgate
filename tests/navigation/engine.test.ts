@@ -8,18 +8,18 @@ import type { NavigationGraph } from '../../src/services/navigation/types';
 const graph: NavigationGraph = {
   organizationId: 'nmit-demo', locationId: 'nmit-campus', version: '1',
   nodes: [
-    { id: 'a', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'north', floorId: 'g', kind: 'ENTRANCE', x: 0, y: 0, coordinateUnits: 'METERS', accessible: true },
-    { id: 'b', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'north', floorId: 'g', kind: 'JUNCTION', x: 5, y: 0, coordinateUnits: 'METERS', accessible: true },
-    { id: 'c', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'north', floorId: 'g', kind: 'JUNCTION', x: 0, y: 8, coordinateUnits: 'METERS', accessible: true },
-    { id: 'd', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'north', floorId: '1', kind: 'ELEVATOR', x: 5, y: 0, coordinateUnits: 'LOCAL', accessible: true },
-    { id: 'e', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'south', floorId: 'g', kind: 'DESTINATION', x: 15, y: 0, coordinateUnits: 'LOCAL', accessible: true },
+    { id: 'a', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'bs-block', floorId: 'ground-floor', kind: 'ENTRANCE', label: 'BS Block Entrance', x: 0, y: 0, coordinateUnits: 'METERS', accessible: true },
+    { id: 'b', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'bs-block', floorId: 'ground-floor', kind: 'JUNCTION', label: 'ISE Department Junction', x: 5, y: 0, coordinateUnits: 'METERS', accessible: true },
+    { id: 'c', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'bs-block', floorId: 'ground-floor', kind: 'JUNCTION', label: 'Library Junction', x: 0, y: 8, coordinateUnits: 'METERS', accessible: true },
+    { id: 'd', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'bs-block', floorId: 'first-floor', kind: 'ELEVATOR', label: 'First Floor Elevator', x: 5, y: 0, coordinateUnits: 'LOCAL', accessible: true },
+    { id: 'e', organizationId: 'nmit-demo', locationId: 'nmit-campus', buildingId: 'bs-block', floorId: 'first-floor', kind: 'DESTINATION', label: 'ISE Labs', x: 15, y: 0, coordinateUnits: 'LOCAL', accessible: true },
   ],
   edges: [
     { id: 'ab', fromNodeId: 'a', toNodeId: 'b', kind: 'CORRIDOR', distanceMeters: 5, travelTimeSeconds: 5, accessible: true },
     { id: 'bd', fromNodeId: 'b', toNodeId: 'd', kind: 'ELEVATOR', distanceMeters: 3, travelTimeSeconds: 12, accessible: true },
     { id: 'de', fromNodeId: 'd', toNodeId: 'e', kind: 'OUTDOOR_PATH', distanceMeters: 10, travelTimeSeconds: 10, accessible: true },
-    { id: 'ac', fromNodeId: 'a', toNodeId: 'c', kind: 'STAIR', distanceMeters: 8, travelTimeSeconds: 4, accessible: false },
-    { id: 'ce', fromNodeId: 'c', toNodeId: 'e', kind: 'CORRIDOR', distanceMeters: 8, travelTimeSeconds: 8, accessible: true },
+    { id: 'ac', fromNodeId: 'a', toNodeId: 'c', kind: 'CORRIDOR', distanceMeters: 8, travelTimeSeconds: 4, accessible: true },
+    { id: 'ce', fromNodeId: 'c', toNodeId: 'e', kind: 'STAIR', distanceMeters: 8, travelTimeSeconds: 8, accessible: true },
   ],
 };
 
@@ -37,7 +37,7 @@ test('A* route service returns a valid route and fastest profile uses travel tim
 test('wheelchair profile excludes inaccessible stair connection and returns an accessible alternative', () => {
   const result = getAccessibleRoute('a', 'e', graph);
   assert.equal(result.ok, true);
-  if (result.ok) assert.ok(!result.route.edgeIds.includes('ac'));
+  if (result.ok) assert.ok(!result.route.edgeIds.includes('ce'));
 });
 test('blocked paths trigger a different route and route-impact detection', () => {
   const original = getRoute('a', 'e', graph);
