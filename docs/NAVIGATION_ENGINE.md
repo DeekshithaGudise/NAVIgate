@@ -34,3 +34,15 @@ Available profiles: shortest distance, fastest, wheelchair accessible, stair-fre
 ## Tests
 
 Run `npm test` for the TypeScript node:test suite. The tests include a representative NMIT sample campus graph (BS Block, ground/first floor, ISE and library destinations) plus an independent synthetic hospital organization graph. Neither dataset is required by the engine; organization and location identifiers are supplied by each caller.
+
+## Graph publication API
+- PUT /api/blueprints/:id/studio saves a validated draft and creates/updates its DRAFT MapVersion when associated with a database location.
+- POST /api/blueprints/:id/review marks the latest saved version REVIEWED after server-side scope, unit, connectivity and graph checks.
+- POST /api/blueprints/:id/publish transactionally creates version-scoped NavigationNode/NavigationEdge rows and marks the version PUBLISHED.
+- GET /api/blueprints/:id/versions lists version metadata.
+- POST /api/blueprints/:id/versions/:version/rollback republishes a historical snapshot as a new version.
+- GET /api/locations/:id/navigation-graph returns the aggregate graph from currently published blueprint versions.
+
+Review, publish and rollback require the x-navigate-admin-token header matching the API server's NAVIGATE_ADMIN_TOKEN. The web editor asks the administrator to enter this value for each action and does not persist it. Configure HTTPS and replace the shared-token bootstrap with organization-scoped authentication/RBAC before public production use.
+
+For development, apply the updated Prisma schema with npm run db:push; this repository does not yet have a baseline migration history. Do not treat db:push as a production migration strategy.
