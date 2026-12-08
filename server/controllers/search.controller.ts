@@ -126,7 +126,7 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
      const name=text(raw.label);if(!name)continue;
      const kind=text(raw.kind).toUpperCase();
      add({
-      id:'draft:'+blueprint.id+':'+text(raw.id),name,aliases:kindAliases(kind,name),
+      id:'draft:'+blueprint.id+':'+text(raw.id),name,aliases:[...kindAliases(kind,name),...categoryAliases(categoryFor(kind,''))],
       category:categoryFor(kind,''),locationId:location.id,locationName:location.name,
       buildingId,buildingName:building?.name,floorId,floorName:floor?.name,floorLevel:floor?.level,
       accessible:kind!=='STAIR',source:'GRAPH_DRAFT',blueprintId:blueprint.id,
