@@ -1,5 +1,6 @@
 
 import {Router} from 'express';
+import {requireBlueprintOrganizationRole} from '../middleware/organizationAuth.js';
 import multer from 'multer';
 import path from 'node:path';
 import {mkdir} from 'node:fs/promises';
@@ -60,14 +61,14 @@ router.post('/upload',upload.array('files',12));
 router.get('/',listBlueprints);
 
 // Individual blueprint and editing routes.
-router.get('/:id',getProcessedBlueprint);
-router.put('/:id/calibration',saveCalibration);
-router.put('/:id/studio',saveStudioDraft);
-router.put('/:id/map',saveEditableMap);
+router.get('/:id',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR','VIEWER'),getProcessedBlueprint);
+router.put('/:id/calibration',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR'),saveCalibration);
+router.put('/:id/studio',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR'),saveStudioDraft);
+router.put('/:id/map',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR'),saveEditableMap);
 
-router.get('/:id/versions',listBlueprintVersions);
-router.post('/:id/review',reviewStudioDraft);
-router.post('/:id/publish',publishStudioDraft);
-router.post('/:id/versions/:version/rollback',rollbackBlueprintVersion);
+router.get('/:id/versions',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR','VIEWER'),listBlueprintVersions);
+router.post('/:id/review',requireBlueprintOrganizationRole('OWNER','ADMIN'),reviewStudioDraft);
+router.post('/:id/publish',requireBlueprintOrganizationRole('OWNER','ADMIN'),publishStudioDraft);
+router.post('/:id/versions/:version/rollback',requireBlueprintOrganizationRole('OWNER','ADMIN'),rollbackBlueprintVersion);
 
 export {router as blueprintsRouter};
