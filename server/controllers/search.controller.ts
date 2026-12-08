@@ -77,7 +77,19 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
    if(!entry.name)return;
    const key=[entry.locationId,entry.buildingId??'',entry.floorId??'',entry.name.toLocaleLowerCase()].join('|');
    const previous=entries.get(key);
-   if(!previous||entry.source==='DESTINATION')entries.set(key,entry);
+   if(!previous){entries.set(key,entry);return;}
+   const preferred=entry.source==='DESTINATION'?entry:previous;
+   const supplemental=entry.source==='DESTINATION'?previous:entry;
+   entries.set(key,{
+    ...supplemental,...preferred,
+    aliases:unique([...preferred.aliases,...supplemental.aliases]),
+    searchableTerms:unique([...preferred.searchableTerms,...supplemental.searchableTerms]),
+    nodeId:preferred.nodeId??supplemental.nodeId,
+    blueprintId:preferred.blueprintId??supplemental.blueprintId,
+    mapX:preferred.mapX??supplemental.mapX,mapY:preferred.mapY??supplemental.mapY,
+    mapCoordinateSpace:preferred.mapCoordinateSpace??supplemental.mapCoordinateSpace,
+    mapImageUrl:preferred.mapImageUrl??supplemental.mapImageUrl,mapFormat:preferred.mapFormat??supplemental.mapFormat
+   });
   };
   for(const location of locations){
    const buildings=new Map(location.buildings.map(building=>[building.id,building]));
@@ -109,7 +121,7 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
      const name=text(raw.label);if(!name)continue;
      add({
       id:'map:'+blueprint.id+':'+text(raw.id),name,description:text(raw.description),
-      aliases:kindAliases(kind,name),category:categoryFor(kind,text(raw.category)),
+      aliases:[...kindAliases(kind,name),...categoryAliases(categoryFor(kind,text(raw.category)))],category:categoryFor(kind,text(raw.category)),
       locationId:location.id,locationName:location.name,buildingId,
       buildingName:text(editableMap.building)||building?.name,floorId,
       floorName:text(raw.floor)||text(editableMap.floor)||floor?.name,floorLevel:floor?.level,
@@ -139,7 +151,7 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
     for(const node of version.nodes){
      if(!node.label||!['DESTINATION','ENTRANCE','EXIT','ELEVATOR','RAMP','STAIR','TRANSIT'].includes(node.kind))continue;
      add({
-      id:node.id,name:node.label,aliases:kindAliases(node.kind,node.label),category:categoryFor(node.kind,''),
+      id:node.id,name:node.label,aliases:[...kindAliases(node.kind,node.label),...categoryAliases(categoryFor(node.kind,''))],category:categoryFor(node.kind,''),
       locationId:location.id,locationName:location.name,buildingId:node.buildingId,
       buildingName:node.building?.name,floorId:node.floorId,floorName:node.floor?.name,
       floorLevel:node.floor?.level,nodeId:node.id,accessible:node.accessible,source:'PUBLISHED_GRAPH',
@@ -170,7 +182,7 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
      const name=text(raw.label);if(!name)continue;
      add({
       id:'map:'+blueprint.id+':'+text(raw.id),name,description:text(raw.description),
-      aliases:kindAliases(kind,name),category:categoryFor(kind,text(raw.category)),
+      aliases:[...kindAliases(kind,name),...categoryAliases(categoryFor(kind,text(raw.category)))],category:categoryFor(kind,text(raw.category)),
       locationId:'unassigned',locationName:blueprint.name,
       buildingName:text(editableMap.building)||undefined,floorName:text(raw.floor)||text(editableMap.floor)||undefined,
       accessible:kind!=='STAIR',source:'UPLOADED_MAP',blueprintId:blueprint.id,
@@ -186,7 +198,7 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
      const name=text(raw.label);if(!name)continue;
      const kind=text(raw.kind).toUpperCase();
      add({
-      id:'draft:'+blueprint.id+':'+text(raw.id),name,aliases:kindAliases(kind,name),
+      id:'draft:'+blueprint.id+':'+text(raw.id),name,aliases:[...kindAliases(kind,name),...categoryAliases(categoryFor(kind,''))],
       category:categoryFor(kind,''),locationId:'unassigned',locationName:blueprint.name,
       buildingName:text(editableMap.building)||undefined,floorName:text(editableMap.floor)||undefined,
       accessible:kind!=='STAIR',source:'GRAPH_DRAFT',blueprintId:blueprint.id,
