@@ -16,6 +16,7 @@ export function requireOrganizationRole(...roles:OrganizationRole[]){
    if(!organizationId||organizationId.length>128){res.status(400).json({error:'Organization scope is required.'});return;}
    const authorization=req.header('authorization')??'',token=authorization.startsWith('Bearer ')?authorization.slice(7):'';
    const claims=verifyToken(token);if(!claims){res.status(401).json({error:'A valid organization access token is required.'});return;}
+   if(claims.organizationId&&claims.organizationId!==organizationId){res.status(403).json({error:'Access token is scoped to a different organization.'});return;}
    const member=await prisma.organizationMember.findUnique({where:{organizationId_userId:{organizationId,userId:claims.sub}}});
    if(!member){res.status(403).json({error:'You do not belong to this organization.'});return;}
    const role=member.role as OrganizationRole;
