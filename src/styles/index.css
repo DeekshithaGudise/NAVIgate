@@ -286,3 +286,5 @@
 .issue-report-success{display:flex;align-items:center;gap:7px;margin-top:10px;padding:9px;border-radius:8px;background:#eff8f3;color:#368365;font-size:10px}
 @media(max-width:850px){.admin-layout{grid-template-columns:1fr}.admin-sidebar{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.admin-org-card{grid-column:1/-1}.admin-sidebar>button.admin-disconnect{margin-top:0}.admin-header{flex-direction:column}.admin-header-actions{align-self:flex-start}}
 @media(max-width:560px){.admin-form-grid,.issue-report-grid{grid-template-columns:1fr}.issue-report-comments,.issue-report-photo{grid-column:auto}.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-issue-actions{grid-template-columns:1fr}.admin-list-row{flex-wrap:wrap}.admin-list-row>div{flex-basis:60%}.admin-sidebar{grid-template-columns:1fr 1fr}}
+
+.admin-action-row,.admin-row-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.admin-row-actions{flex:none}.admin-row-actions button{display:inline-flex;align-items:center;gap:4px}.admin-row-actions .admin-danger{padding:6px 8px}
