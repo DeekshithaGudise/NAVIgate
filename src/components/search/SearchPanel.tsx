@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type KeyboardEvent} from 'react';
 import {Accessibility,BookOpen,Building2,Check,Clock,DoorOpen,FlaskConical,MapPin,Navigation,ParkingCircle,Search,Toilet,UserRound,X} from 'lucide-react';
 import {AccessibilityControls} from '../navigation/AccessibilityControls';
 import {useAppStore} from '../../store/appStore';
@@ -13,7 +13,7 @@ export function SearchPanel(){
  const [focused,setFocused]=useState(false);const [highlighted,setHighlighted]=useState(0);const [recentIds,setRecentIds]=useState<string[]>([]);const [navigateRequested,setNavigateRequested]=useState(false);
  const inputRef=useRef<HTMLInputElement>(null);
  const selectedDestination=useAppStore(state=>state.selectedDestination);const setSelectedDestination=useAppStore(state=>state.setSelectedDestination);
- useEffect(()=>{const controller=new AbortController();fetchDestinationIndex(undefined,controller.signal).then(data=>{setIndex(data.destinations);setError('');}).catch(reason=>{if(reason.name!=='AbortError')setError(reason instanceof Error?reason.message:'Unable to load map destinations.');}).finally(()=>setLoading(false));return()=>controller.abort();},[]);
+ useEffect(()=>{const controller=new AbortController();fetchDestinationIndex(undefined,controller.signal).then(data=>{setIndex(data.destinations);setError('');}).catch(reason=>{if(!(reason instanceof Error&&reason.name==='AbortError'))setError(reason instanceof Error?reason.message:'Unable to load map destinations.');}).finally(()=>setLoading(false));return()=>controller.abort();},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>setDebouncedQuery(query.trim()),220);return()=>window.clearTimeout(timer);},[query]);
  useEffect(()=>{try{const value=JSON.parse(localStorage.getItem(RECENT_KEY)??'[]');if(Array.isArray(value))setRecentIds(value.filter((id):id is string=>typeof id==='string').slice(0,6));}catch{setRecentIds([]);}},[]);
  const categories=useMemo(()=>['All places',...Array.from(new Set(index.map(item=>displayCategory(item.category)))).sort()],[index]);
@@ -24,7 +24,7 @@ export function SearchPanel(){
  const selectDestination=(destination:SearchDestination)=>{setSelectedDestination(destination);setQuery(destination.name);setFocused(false);setNavigateRequested(false);const next=[destination.id,...recentIds.filter(id=>id!==destination.id)].slice(0,6);setRecentIds(next);try{localStorage.setItem(RECENT_KEY,JSON.stringify(next));}catch{/* Recent search storage is optional. */}};
  const navigateToSelected=()=>{if(!selectedDestination)return;setNavigateRequested(true);setFocused(false);};
  const keyboardItems=debouncedQuery?results:[];
- const onKeyDown=(event:React.KeyboardEvent<HTMLInputElement>)=>{if(event.key==='ArrowDown'&&keyboardItems.length){event.preventDefault();setHighlighted(value=>Math.min(value+1,keyboardItems.length-1));}else if(event.key==='ArrowUp'&&keyboardItems.length){event.preventDefault();setHighlighted(value=>Math.max(value-1,0));}else if(event.key==='Enter'&&keyboardItems[highlighted]){event.preventDefault();selectDestination(keyboardItems[highlighted]);}else if(event.key==='Escape'){setFocused(false);inputRef.current?.blur();}};
+ const onKeyDown=(event:KeyboardEvent<HTMLInputElement>)=>{if(event.key==='ArrowDown'&&keyboardItems.length){event.preventDefault();setHighlighted(value=>Math.min(value+1,keyboardItems.length-1));}else if(event.key==='ArrowUp'&&keyboardItems.length){event.preventDefault();setHighlighted(value=>Math.max(value-1,0));}else if(event.key==='Enter'&&keyboardItems[highlighted]){event.preventDefault();selectDestination(keyboardItems[highlighted]);}else if(event.key==='Escape'){setFocused(false);inputRef.current?.blur();}};
  return <section className='search-panel'>
   <div className='eyebrow'>UNIVERSAL WAYFINDING</div><h1>Where would you like to go?</h1>
   <p className='muted'>Find any room, facility or point of interest across your uploaded maps.</p>
