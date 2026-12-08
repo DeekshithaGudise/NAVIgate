@@ -20,12 +20,12 @@ export function NavigationWorkspace(){
  const starts=nodes.filter(n=>n.id!==destination?.id&&['ENTRANCE','JUNCTION','DESTINATION','EXIT','TRANSIT'].includes(n.kind)).sort((a,b)=>(a.label??a.id).localeCompare(b.label??b.id));
  const floors=useMemo(()=>{const m=new Map<string,{id:string;name:string;level:number}>();nodes.forEach(n=>{if(n.floorId)m.set(n.floorId,{id:n.floorId,name:n.floorLevel===undefined?n.floorId:n.floorLevel===0?'Ground floor':'Floor '+n.floorLevel,level:n.floorLevel??0});});return [...m.values()].sort((a,b)=>a.level-b.level);},[nodes]);
  const active=alternative===0?route:alternatives[alternative-1]??route;
- const bounds=useMemo(()=>{if(!nodes.length)return {x:0,y:0,w:1000,h:700};const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y),x=Math.min(...xs),y=Math.min(...ys),pad=Math.max(Math.max(...xs)-x,Math.max(...ys)-y,1)*.12;return {x:x-pad,y:y-pad,w:Math.max(...xs)-x+pad*2||1,h:Math.max(...ys)-y+pad*2||1};},[nodes]);
- const xy=(n:NavigationNode):XY=>({x:80+(n.x-bounds.x)/bounds.w*840,y:60+(n.y-bounds.y)/bounds.h*580});
+ const bounds=useMemo(()=>{if(!nodes.length)return {cx:0,cy:0,w:1000,h:700};const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);return {cx:(minX+maxX)/2,cy:(minY+maxY)/2,w:Math.max(1,maxX-minX),h:Math.max(1,maxY-minY)};},[nodes]);
+ const mapScale=Math.min(840/bounds.w,580/bounds.h);
+ const xy=(n:NavigationNode):XY=>({x:500+(n.x-bounds.cx)*mapScale,y:350+(n.y-bounds.cy)*mapScale});
  const visible=nodes.filter(n=>!floor||!n.floorId||n.floorId===floor);
  const routeNodes=active?.nodeIds.map(id=>nodeMap.get(id)).filter((n):n is NavigationNode=>Boolean(n))??[];
- const shownRoute=routeNodes.filter(n=>!floor||!n.floorId||n.floorId===floor);
- const path=shownRoute.map((n,i)=>{const p=xy(n);return (i?'L':'M')+p.x+' '+p.y;}).join(' ');
+ const path=active?active.nodeIds.slice(0,-1).map((id,i)=>{const a=nodeMap.get(id),b=nodeMap.get(active.nodeIds[i+1]);if(!a||!b||(floor&&((a.floorId&&a.floorId!==floor)||(b.floorId&&b.floorId!==floor))))return '';const p=xy(a),q=xy(b);return 'M'+p.x+' '+p.y+' L'+q.x+' '+q.y;}).filter(Boolean).join(' '):'';
  const floorChanges=active?active.nodeIds.slice(1).filter((id,i)=>nodeMap.get(id)?.floorId!==nodeMap.get(active.nodeIds[i])?.floorId).length:0;
  const turns=active?active.instructions.filter(s=>s.maneuver==='LEFT'||s.maneuver==='RIGHT').length:0;
  const calculate=()=>{setError('');if(!graph||!selected)return;if(!origin){setError('Choose a starting point. NAVigate will not assume your live location.');return;}if(!destination){setError('This destination is not connected to a published navigation graph. Verify and publish its graph in Blueprint Studio first.');return;}const accessible=accessibility.wheelchair||accessibility.avoidStairs;const result=getRoute(origin,destination.id,graph,{profile:accessible?'WHEELCHAIR_ACCESSIBLE':'SHORTEST_DISTANCE',accessibility:{wheelchair:accessibility.wheelchair,avoidStairs:accessibility.avoidStairs,preferRamps:accessibility.preferRamps,requireElevator:accessibility.requireElevator},maxAlternatives:2});if(!result.ok){setRoute(null);setAlternatives([]);setError(result.message);return;}setRoute(result.route);setAlternatives(result.alternatives??[]);setAlternative(0);setStep(0);setFloor(nodeMap.get(origin)?.floorId??'');setExpanded(true);};
