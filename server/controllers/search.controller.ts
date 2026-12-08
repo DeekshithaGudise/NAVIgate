@@ -148,6 +148,54 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
     }
    }
   }
+
+  // Blueprints can be edited before they are associated with a venue.
+  // Keep their named map elements searchable instead of silently dropping them.
+  if(!requestedLocation){
+   const unassignedBlueprints=await prisma.blueprint.findMany({
+    where:{locationId:null},
+    select:{id:true,name:true,format:true,metadata:true}
+   });
+   for(const blueprint of unassignedBlueprints){
+    const metadata=isRecord(blueprint.metadata)?blueprint.metadata:{};
+    const editableMap=isRecord(metadata.editableMap)?metadata.editableMap:{};
+    const elements=Array.isArray(editableMap.elements)?editableMap.elements:[];
+    const originalPath=text(metadata.originalPath).replace(/\\\\/g,'/');
+    const mapImageUrl=originalPath&&['PNG','JPG','JPEG','SVG','WEBP'].includes(blueprint.format.toUpperCase())
+     ?'/uploads/'+originalPath.replace(/^uploads\\//,''):undefined;
+    for(const raw of elements){
+     if(!isRecord(raw)||raw.visible===false)continue;
+     const kind=text(raw.kind).toUpperCase();
+     if(['CORRIDOR','DOOR'].includes(kind))continue;
+     const name=text(raw.label);if(!name)continue;
+     add({
+      id:'map:'+blueprint.id+':'+text(raw.id),name,description:text(raw.description),
+      aliases:kindAliases(kind,name),category:categoryFor(kind,text(raw.category)),
+      locationId:'unassigned',locationName:blueprint.name,
+      buildingName:text(editableMap.building)||undefined,floorName:text(raw.floor)||text(editableMap.floor)||undefined,
+      accessible:kind!=='STAIR',source:'UPLOADED_MAP',blueprintId:blueprint.id,
+      mapX:typeof raw.x==='number'?raw.x:undefined,mapY:typeof raw.y==='number'?raw.y:undefined,
+      mapCoordinateSpace:'NORMALIZED_BLUEPRINT',mapImageUrl,mapFormat:blueprint.format,
+      popularityScore:['ENTRANCE','RESTROOM','ELEVATOR'].includes(kind)?3:1
+     });
+    }
+    const studioDraft=isRecord(metadata.studioDraft)?metadata.studioDraft:{};
+    const graphNodes=Array.isArray(studioDraft.nodes)?studioDraft.nodes:[];
+    for(const raw of graphNodes){
+     if(!isRecord(raw)||!['DESTINATION','ENTRANCE','EXIT','ELEVATOR','RAMP','STAIR','TRANSIT'].includes(text(raw.kind).toUpperCase()))continue;
+     const name=text(raw.label);if(!name)continue;
+     const kind=text(raw.kind).toUpperCase();
+     add({
+      id:'draft:'+blueprint.id+':'+text(raw.id),name,aliases:kindAliases(kind,name),
+      category:categoryFor(kind,''),locationId:'unassigned',locationName:blueprint.name,
+      buildingName:text(editableMap.building)||undefined,floorName:text(editableMap.floor)||undefined,
+      accessible:kind!=='STAIR',source:'GRAPH_DRAFT',blueprintId:blueprint.id,
+      mapX:typeof raw.x==='number'?raw.x:undefined,mapY:typeof raw.y==='number'?raw.y:undefined,
+      mapCoordinateSpace:'BLUEPRINT_LOCAL',mapImageUrl,mapFormat:blueprint.format
+     });
+    }
+   }
+  }
   const results=[...entries.values()].sort((a,b)=>a.name.localeCompare(b.name));
   const categories=[...new Set(results.map(item=>item.category))].sort((a,b)=>a.localeCompare(b));
   res.setHeader('Cache-Control','no-store');
