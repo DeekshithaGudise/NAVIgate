@@ -1,21 +1,25 @@
 generator client {
   provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
-  url = env("DATABASE_URL")
+  url      = env("DATABASE_URL")
 }
+
 enum MapEnvironment {
   INDOOR
   OUTDOOR
   HYBRID
 }
+
 enum BlueprintStatus {
   DRAFT
   PROCESSING
   READY
   FAILED
 }
+
 enum NodeKind {
   ENTRANCE
   JUNCTION
@@ -26,6 +30,7 @@ enum NodeKind {
   EXIT
   TRANSIT
 }
+
 enum EdgeKind {
   CORRIDOR
   DOOR
@@ -35,6 +40,14 @@ enum EdgeKind {
   OUTDOOR_PATH
   CONNECTOR
 }
+
+enum MapVersionStatus {
+  DRAFT
+  REVIEWED
+  PUBLISHED
+  ARCHIVED
+}
+
 enum IssueStatus {
   OPEN
   IN_REVIEW
@@ -52,6 +65,7 @@ model Organization {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 }
+
 model Location {
   id             String           @id @default(cuid())
   organizationId String
@@ -69,9 +83,12 @@ model Location {
   destinations   Destination[]
   layers         MapLayer[]
   issues         IssueReport[]
+  mapVersions    MapVersion[]
   createdAt      DateTime         @default(now())
+
   @@index([organizationId])
 }
+
 model Building {
   id           String           @id @default(cuid())
   locationId   String
@@ -83,8 +100,10 @@ model Building {
   floors       Floor[]
   destinations Destination[]
   nodes        NavigationNode[]
+
   @@index([locationId])
 }
+
 model Floor {
   id              String           @id @default(cuid())
   locationId      String
@@ -97,12 +116,14 @@ model Floor {
   blueprint       Blueprint?
   destinations    Destination[]
   nodes           NavigationNode[]
+
   @@unique([buildingId, level])
 }
+
 model Blueprint {
   id               String          @id @default(cuid())
-  locationId       String
-  location         Location        @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  locationId       String?
+  location         Location?       @relation(fields: [locationId], references: [id], onDelete: SetNull)
   floorId          String?         @unique
   floor            Floor?          @relation(fields: [floorId], references: [id], onDelete: SetNull)
   name             String
@@ -113,7 +134,9 @@ model Blueprint {
   status           BlueprintStatus @default(DRAFT)
   createdAt        DateTime        @default(now())
   layers           MapLayer[]
+  versions         MapVersion[]
 }
+
 model NavigationNode {
   id           String           @id @default(cuid())
   locationId   String
@@ -129,11 +152,15 @@ model NavigationNode {
   longitude    Float?
   label        String?
   accessible   Boolean          @default(true)
+  mapVersionId String?
+  mapVersion   MapVersion?      @relation(fields: [mapVersionId], references: [id], onDelete: Cascade)
   outgoing     NavigationEdge[] @relation("EdgeFrom")
   incoming     NavigationEdge[] @relation("EdgeTo")
   destinations Destination[]
+
   @@index([locationId, floorId])
 }
+
 model NavigationEdge {
   id                String         @id @default(cuid())
   fromNodeId        String
@@ -145,9 +172,32 @@ model NavigationEdge {
   bidirectional     Boolean        @default(true)
   accessible        Boolean        @default(true)
   travelTimeSeconds Float?
+  mapVersionId      String?
+  mapVersion        MapVersion?    @relation(fields: [mapVersionId], references: [id], onDelete: Cascade)
+
+  @@index([mapVersionId])
   @@index([fromNodeId])
   @@index([toNodeId])
 }
+
+model MapVersion {
+  id          String           @id @default(cuid())
+  locationId  String
+  location    Location         @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  blueprintId String
+  blueprint   Blueprint        @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+  version     Int
+  status      MapVersionStatus @default(DRAFT)
+  snapshot    Json
+  createdAt   DateTime         @default(now())
+  publishedAt DateTime?
+  nodes       NavigationNode[]
+  edges       NavigationEdge[]
+
+  @@unique([blueprintId, version])
+  @@index([locationId, status])
+}
+
 model Category {
   id             String        @id @default(cuid())
   organizationId String?
@@ -157,8 +207,10 @@ model Category {
   icon           String?
   color          String?
   destinations   Destination[]
+
   @@unique([organizationId, slug])
 }
+
 model Destination {
   id              String          @id @default(cuid())
   locationId      String
@@ -175,8 +227,10 @@ model Destination {
   description     String?
   searchableTerms String[]
   accessible      Boolean         @default(true)
+
   @@index([locationId, name])
 }
+
 model MapLayer {
   id          String         @id @default(cuid())
   locationId  String
@@ -189,6 +243,7 @@ model MapLayer {
   opacity     Float          @default(1)
   zIndex      Int            @default(0)
 }
+
 model IssueReport {
   id          String      @id @default(cuid())
   locationId  String

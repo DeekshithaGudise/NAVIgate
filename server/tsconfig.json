@@ -6,7 +6,11 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    "rootDir": "..",
     "outDir": "dist"
   },
-  "include": ["./**/*.ts", "../prisma/**/*.ts"]
+  "include": [
+    "./**/*.ts",
+    "../prisma/**/*.ts"
+  ]
 }
