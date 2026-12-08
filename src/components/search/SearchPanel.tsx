@@ -41,7 +41,7 @@ export function SearchPanel(){
    </>}
    {error&&<div className='search-api-error'>{error}</div>}
   </div>}
-  <div className='search-category-row' aria-label='Filter destinations by category'>{categories.slice(0,7).map(category=><button key={category} className={activeCategory===category?'selected':''} onClick={()=>{setActiveCategory(category);if(query)setFocused(true);}}>{category}</button>)}</div>
+  <div className='search-category-row' aria-label='Filter destinations by category'>{categories.map(category=><button key={category} className={activeCategory===category?'selected':''} onClick={()=>{setActiveCategory(category);if(query)setFocused(true);}}>{category}</button>)}</div>
   {selectedDestination&&<div className='selected-destination-card'><div className='selected-destination-icon'><MapPin size={17}/></div><div className='selected-destination-copy'><small>SELECTED DESTINATION</small><strong>{selectedDestination.name}</strong><span>{[selectedDestination.buildingName,selectedDestination.floorName].filter(Boolean).join(' · ')||selectedDestination.locationName}</span></div><button onClick={navigateToSelected}><Navigation size={15}/> Navigate</button></div>}
   {navigateRequested&&selectedDestination&&<div className='navigation-intent'><Check size={15}/><span><strong>{selectedDestination.name}</strong> is pinned on the map. Choose a starting point to calculate a route.</span></div>}
   <div className='panel-divider'/><div className='panel-heading'>ROUTE PREFERENCES</div><AccessibilityControls/>
