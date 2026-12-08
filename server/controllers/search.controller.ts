@@ -12,7 +12,7 @@ function kindAliases(kind:string,label:string){
  if(normalized==='ELEVATOR')aliases.push('lift','elevator');
  if(normalized==='RESTROOM')aliases.push('washroom','toilet','bathroom','restroom');
  if(normalized==='STAIR')aliases.push('stairs','staircase');
- if(normalized==='ENTRANCE')aliases.push('entry','entry point');
+ if(normalized==='ENTRANCE')aliases.push('entry','entry point','main entrance','main entry');
  if(normalized==='EMERGENCY_EXIT')aliases.push('emergency exit','fire exit');
  if(normalized==='PARKING')aliases.push('parking area','car park');
  if(normalized==='ROOM')aliases.push('room');
@@ -23,6 +23,7 @@ function kindAliases(kind:string,label:string){
 function categoryAliases(category:string){
  const value=category.toLocaleLowerCase();
  if(value.includes('faculty'))return ['professor','professors','faculty cabin','professor cabin','office'];
+ if(value.includes('vertical'))return ['elevator','lift','stairs','staircase','ramp'];
  if(value.includes('amenit'))return ['washroom','restroom','toilet','cafeteria'];
  if(value.includes('academic'))return ['department','departments'];
  if(value.includes('laborator'))return ['lab','laboratory'];
@@ -88,7 +89,8 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
     blueprintId:preferred.blueprintId??supplemental.blueprintId,
     mapX:preferred.mapX??supplemental.mapX,mapY:preferred.mapY??supplemental.mapY,
     mapCoordinateSpace:preferred.mapCoordinateSpace??supplemental.mapCoordinateSpace,
-    mapImageUrl:preferred.mapImageUrl??supplemental.mapImageUrl,mapFormat:preferred.mapFormat??supplemental.mapFormat
+    mapImageUrl:preferred.mapImageUrl??supplemental.mapImageUrl,mapFormat:preferred.mapFormat??supplemental.mapFormat,
+    popularityScore:Math.max(preferred.popularityScore,supplemental.popularityScore)
    });
   };
   for(const location of locations){
