@@ -172,6 +172,7 @@ model NavigationEdge {
   distanceMeters    Float
   bidirectional     Boolean        @default(true)
   accessible        Boolean        @default(true)
+  isBlocked         Boolean        @default(false)
   travelTimeSeconds Float?
   mapVersionId      String?
   mapVersion        MapVersion?    @relation(fields: [mapVersionId], references: [id], onDelete: Cascade)
