@@ -29,6 +29,7 @@ export function NavigationWorkspace(){
  const floorChanges=active?active.nodeIds.slice(1).filter((id,i)=>nodeMap.get(id)?.floorId!==nodeMap.get(active.nodeIds[i])?.floorId).length:0;
  const turns=active?active.instructions.filter(s=>s.maneuver==='LEFT'||s.maneuver==='RIGHT').length:0;
  const calculate=()=>{setError('');if(!graph||!selected)return;if(!origin){setError('Choose a starting point. NAVigate will not assume your live location.');return;}if(!destination){setError('This destination is not connected to a published navigation graph. Verify and publish its graph in Blueprint Studio first.');return;}const accessible=accessibility.wheelchair||accessibility.avoidStairs;const result=getRoute(origin,destination.id,graph,{profile:accessible?'WHEELCHAIR_ACCESSIBLE':'SHORTEST_DISTANCE',accessibility:{wheelchair:accessibility.wheelchair,avoidStairs:accessibility.avoidStairs,preferRamps:accessibility.preferRamps,requireElevator:accessibility.requireElevator},maxAlternatives:2});if(!result.ok){setRoute(null);setAlternatives([]);setError(result.message);return;}setRoute(result.route);setAlternatives(result.alternatives??[]);setAlternative(0);setStep(0);setFloor(nodeMap.get(origin)?.floorId??'');setExpanded(true);};
+ useEffect(()=>{if(gpsNodeId&&nodeMap.has(gpsNodeId))setOrigin(gpsNodeId);},[gpsNodeId,nodeMap]);
  const activeStep=active?.instructions[step];
  const zoomBy=(factor:number)=>setZoom(v=>Math.max(.55,Math.min(3.5,v*factor)));
  const recenter=()=>{setZoom(1);setPan({x:0,y:0});};
