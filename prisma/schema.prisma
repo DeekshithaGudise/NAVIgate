@@ -130,6 +130,7 @@ model Blueprint {
   name             String
   format           String
   sourceUrl        String?
+  replacesBlueprintId String?
   coordinateSystem Json
   metadata         Json
   status           BlueprintStatus @default(DRAFT)
