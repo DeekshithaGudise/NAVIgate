@@ -32,7 +32,7 @@ function fieldScore(queryToken:string,field:string){
 }
 export function destinationScore(destination:SearchDestination,query:string){
  const tokens=normalizeSearchText(query).split(' ') .filter(token=>token.length>1&&!['near','nearest','closest','find','show','where','is','the','to','please','me','a','an'].includes(token));if(!tokens.length)return 0;
- const fields=[destination.name,destination.description??'',destination.category,destination.buildingName??'',destination.floorName??'',destination.locationName,...destination.aliases,...destination.searchableTerms];
+ const fields=[destination.name,destination.description??'',destination.category,destination.buildingName??'',destination.floorName??'',destination.floorLevel===undefined?'':String(destination.floorLevel),destination.floorLevel===undefined?'':'level '+destination.floorLevel,destination.locationName,...destination.aliases,...destination.searchableTerms];
  let total=0;for(const token of tokens){const best=Math.max(0,...fields.map(field=>fieldScore(token,field)));if(!best)return 0;total+=best;}
  const normalizedName=normalizeSearchText(destination.name),fullQuery=normalizeSearchText(query);
  if(normalizedName===fullQuery)total+=90;else if(normalizedName.includes(fullQuery))total+=35;
