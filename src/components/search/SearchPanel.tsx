@@ -15,6 +15,7 @@ export function SearchPanel(){
  const inputRef=useRef<HTMLInputElement>(null);
  const selectedDestination=useAppStore(state=>state.selectedDestination);const setSelectedDestination=useAppStore(state=>state.setSelectedDestination);
  useEffect(()=>{const controller=new AbortController();fetchDestinationIndex(undefined,controller.signal).then(data=>{setIndex(data.destinations);setError('');}).catch(reason=>{if(!(reason instanceof Error&&reason.name==='AbortError'))setError(reason instanceof Error?reason.message:'Unable to load map destinations.');}).finally(()=>setLoading(false));return()=>controller.abort();},[]);
+ useEffect(()=>{const handle=(event:globalThis.KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();inputRef.current?.focus();}};window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle);},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>setDebouncedQuery(query.trim()),220);return()=>window.clearTimeout(timer);},[query]);
  useEffect(()=>{try{const value=JSON.parse(localStorage.getItem(RECENT_KEY)??'[]');if(Array.isArray(value))setRecentIds(value.filter((id):id is string=>typeof id==='string').slice(0,6));}catch{setRecentIds([]);}},[]);
  const categories=useMemo(()=>['All places',...Array.from(new Set([...STANDARD_CATEGORIES,...index.map(item=>displayCategory(item.category))])).sort()],[index]);
