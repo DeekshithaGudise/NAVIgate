@@ -160,9 +160,9 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
     const metadata=isRecord(blueprint.metadata)?blueprint.metadata:{};
     const editableMap=isRecord(metadata.editableMap)?metadata.editableMap:{};
     const elements=Array.isArray(editableMap.elements)?editableMap.elements:[];
-    const originalPath=text(metadata.originalPath).replace(/\\\\/g,'/');
+    const originalPath=text(metadata.originalPath).replace(/\\/g,'/');
     const mapImageUrl=originalPath&&['PNG','JPG','JPEG','SVG','WEBP'].includes(blueprint.format.toUpperCase())
-     ?'/uploads/'+originalPath.replace(/^uploads\\//,''):undefined;
+     ?'/uploads/'+originalPath.replace(/^uploads\//,''):undefined;
     for(const raw of elements){
      if(!isRecord(raw)||raw.visible===false)continue;
      const kind=text(raw.kind).toUpperCase();
