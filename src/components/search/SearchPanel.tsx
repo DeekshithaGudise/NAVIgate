@@ -5,6 +5,7 @@ import {useAppStore} from '../../store/appStore';
 import {displayCategory,fetchDestinationIndex,rankDestinations,suggestDestinations,type SearchDestination} from '../../services/search/destinationSearch';
 
 const RECENT_KEY='navigate.recent-destination-searches';
+const STANDARD_CATEGORIES=['Departments','Classrooms','Laboratories','Faculty','Amenities','Facilities','Entrances','Parking','Custom Categories'];
 const categoryIcon:Record<string,typeof MapPin>={Departments:Building2,Classrooms:BookOpen,Laboratories:FlaskConical,Faculty:UserRound,Amenities:Toilet,Facilities:Accessibility,Entrances:DoorOpen,Parking:ParkingCircle};
 function CategoryIcon({category}:{category:string}){const Icon=categoryIcon[displayCategory(category)]??MapPin;return <Icon size={15}/>;}
 export function SearchPanel(){
@@ -16,7 +17,7 @@ export function SearchPanel(){
  useEffect(()=>{const controller=new AbortController();fetchDestinationIndex(undefined,controller.signal).then(data=>{setIndex(data.destinations);setError('');}).catch(reason=>{if(!(reason instanceof Error&&reason.name==='AbortError'))setError(reason instanceof Error?reason.message:'Unable to load map destinations.');}).finally(()=>setLoading(false));return()=>controller.abort();},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>setDebouncedQuery(query.trim()),220);return()=>window.clearTimeout(timer);},[query]);
  useEffect(()=>{try{const value=JSON.parse(localStorage.getItem(RECENT_KEY)??'[]');if(Array.isArray(value))setRecentIds(value.filter((id):id is string=>typeof id==='string').slice(0,6));}catch{setRecentIds([]);}},[]);
- const categories=useMemo(()=>['All places',...Array.from(new Set(index.map(item=>displayCategory(item.category)))).sort()],[index]);
+ const categories=useMemo(()=>['All places',...Array.from(new Set([...STANDARD_CATEGORIES,...index.map(item=>displayCategory(item.category))])).sort()],[index]);
  const results=useMemo(()=>debouncedQuery?rankDestinations(index,debouncedQuery,activeCategory):[],[index,debouncedQuery,activeCategory]);
  const suggestions=useMemo(()=>debouncedQuery?suggestDestinations(index,debouncedQuery):[],[index,debouncedQuery]);
  const recent=useMemo(()=>recentIds.map(id=>index.find(item=>item.id===id)).filter((item):item is SearchDestination=>Boolean(item)),[recentIds,index]);
@@ -28,6 +29,7 @@ export function SearchPanel(){
  return <section className='search-panel'>
   <div className='eyebrow'>UNIVERSAL WAYFINDING</div><h1>Where would you like to go?</h1>
   <p className='muted'>Find any room, facility or point of interest across your uploaded maps.</p>
+  <div className='destination-search-wrap'>
   <div className={'destination-search '+(focused?'is-focused':'')}>
    <Search size={18}/><input ref={inputRef} value={query} placeholder='Search a place, room or amenity…' aria-label='Search all map destinations' aria-expanded={focused} aria-controls='destination-search-results' onChange={event=>{setQuery(event.target.value);setHighlighted(0);}} onFocus={()=>setFocused(true)} onKeyDown={onKeyDown}/>
    {query?<button className='search-clear' aria-label='Clear search' onClick={()=>{setQuery('');setDebouncedQuery('');setHighlighted(0);inputRef.current?.focus();}}><X size={15}/></button>:<span className='search-shortcut'>⌘ K</span>}
@@ -41,6 +43,7 @@ export function SearchPanel(){
    </>}
    {error&&<div className='search-api-error'>{error}</div>}
   </div>}
+  </div>
   <div className='search-category-row' aria-label='Filter destinations by category'>{categories.map(category=><button key={category} className={activeCategory===category?'selected':''} onClick={()=>{setActiveCategory(category);if(query)setFocused(true);}}>{category}</button>)}</div>
   {selectedDestination&&<div className='selected-destination-card'><div className='selected-destination-icon'><MapPin size={17}/></div><div className='selected-destination-copy'><small>SELECTED DESTINATION</small><strong>{selectedDestination.name}</strong><span>{[selectedDestination.buildingName,selectedDestination.floorName].filter(Boolean).join(' · ')||selectedDestination.locationName}</span></div><button onClick={navigateToSelected}><Navigation size={15}/> Navigate</button></div>}
   {navigateRequested&&selectedDestination&&<div className='navigation-intent'><Check size={15}/><span><strong>{selectedDestination.name}</strong> is pinned on the map. Choose a starting point to calculate a route.</span></div>}
