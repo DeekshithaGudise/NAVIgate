@@ -1,0 +1,12 @@
+import {Router} from 'express';
+import multer from 'multer';
+import path from 'node:path';
+import {mkdir} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {createIssueReport} from '../controllers/issues.controller.js';
+const router=Router();
+const directory=path.resolve(process.cwd(),'uploads','issues');
+const storage=multer.diskStorage({destination:async(_req,_file,cb)=>{try{await mkdir(directory,{recursive:true});cb(null,directory);}catch(e){cb(e as Error,directory);}},filename:(_req,file,cb)=>cb(null,randomUUID()+path.extname(file.originalname).toLowerCase())});
+const upload=multer({storage,limits:{fileSize:8*1024*1024,files:1},fileFilter:(_req,file,cb)=>{if(!['image/jpeg','image/png','image/webp'].includes(file.mimetype)){cb(new Error('Issue photos must be JPEG, PNG or WebP images.'));return;}cb(null,true);}});
+router.post('/',upload.single('photo'),createIssueReport);
+export {router as issuesRouter};
