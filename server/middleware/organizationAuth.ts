@@ -20,6 +20,7 @@ export function requireOrganizationRole(...roles:OrganizationRole[]){
    const member=await prisma.organizationMember.findUnique({where:{organizationId_userId:{organizationId,userId:claims.sub}}});
    if(!member){res.status(403).json({error:'You do not belong to this organization.'});return;}
    const role=member.role as OrganizationRole;
+   if(!['OWNER','ADMIN','EDITOR','VIEWER'].includes(role)){res.status(403).json({error:'Organization membership role is invalid.'});return;}
    if(roles.length&&!roles.includes(role)){res.status(403).json({error:'Your organization role does not permit this action.'});return;}
    res.locals.organizationActor={userId:claims.sub,organizationId,email:member.email,displayName:member.displayName??undefined,role};
    next();
