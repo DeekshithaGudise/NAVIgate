@@ -259,18 +259,47 @@ export function calculateDistance(route: Pick<NavigationRoute, 'distanceMeters'>
 export function estimateTravelTime(route: Pick<NavigationRoute, 'durationSeconds'>): number { return route.durationSeconds; }
 
 export function getInstructions(route: Pick<NavigationRoute, 'nodeIds' | 'edgeIds'>, graph: NavigationGraph): RouteStep[] {
-  const nodes = new Map(graph.nodes.map(node => [node.id, node])), edges = new Map(graph.edges.map(edge => [edge.id, edge]));
+  const nodes = new Map(graph.nodes.map(node => [node.id, node]));
+  const edges = new Map(graph.edges.map(edge => [edge.id, edge]));
   return route.nodeIds.map((nodeId, index) => {
     const node = nodes.get(nodeId)!;
-    if (index === 0) return { nodeId, instruction: 'Start navigation.', maneuver: 'START', floorId: node.floorId, buildingId: node.buildingId };
-    if (index === route.nodeIds.length - 1) return { nodeId, instruction: `Arrive at ${node.label ?? 'your destination'}.`, maneuver: 'ARRIVE', floorId: node.floorId, buildingId: node.buildingId };
-    const edge = edges.get(route.edgeIds[index - 1]);
-    if (edge && ['ELEVATOR', 'STAIR', 'RAMP'].includes(edge.kind)) {
-      const from = nodes.get(route.nodeIds[index - 1]);
-      const direction = node.floorLevel !== undefined && from?.floorLevel !== undefined ? node.floorLevel > from.floorLevel ? 'up' : node.floorLevel < from.floorLevel ? 'down' : 'to the connected level' : 'to the connected level';
-      return { nodeId, edgeId: edge.id, instruction: edge.kind === 'ELEVATOR' ? `Take the elevator ${direction}.` : edge.kind === 'STAIR' ? `Use the stairs ${direction}.` : 'Follow the ramp to the connected level.', maneuver: 'CONNECTOR', floorId: node.floorId, buildingId: node.buildingId };
+    const previous = index > 0 ? nodes.get(route.nodeIds[index - 1]) : undefined;
+    const next = index < route.nodeIds.length - 1 ? nodes.get(route.nodeIds[index + 1]) : undefined;
+    const incoming = index > 0 ? edges.get(route.edgeIds[index - 1]) : undefined;
+    const outgoing = index < route.edgeIds.length ? edges.get(route.edgeIds[index]) : undefined;
+    if (index === 0) return { nodeId, instruction: 'Start from ' + (node.label ?? 'your selected starting point') + '.', maneuver: 'START', floorId: node.floorId, buildingId: node.buildingId };
+    if (index === route.nodeIds.length - 1) return { nodeId, instruction: 'You have arrived at ' + (node.label ?? 'your destination') + '.', maneuver: 'ARRIVE', floorId: node.floorId, buildingId: node.buildingId };
+    if (incoming && ['ELEVATOR', 'STAIR', 'RAMP'].includes(incoming.kind)) {
+      const direction = node.floorLevel !== undefined && previous?.floorLevel !== undefined
+        ? node.floorLevel > previous.floorLevel ? 'up' : node.floorLevel < previous.floorLevel ? 'down' : 'to the connected level'
+        : 'to the connected level';
+      const targetFloor = node.floorLevel !== undefined ? ' to floor ' + node.floorLevel : '';
+      const instruction = incoming.kind === 'ELEVATOR'
+        ? 'Take the elevator ' + direction + targetFloor + '.'
+        : incoming.kind === 'STAIR'
+          ? 'Use the stairs ' + direction + targetFloor + '.'
+          : 'Follow the ramp to the connected level' + targetFloor + '.';
+      return { nodeId, edgeId: incoming.id, instruction, maneuver: 'CONNECTOR', floorId: node.floorId, buildingId: node.buildingId };
     }
-    return { nodeId, edgeId: edge?.id, instruction: `Continue toward ${node.label ?? 'the next junction'}.`, maneuver: 'STRAIGHT', distanceMeters: edge?.distanceMeters, floorId: node.floorId, buildingId: node.buildingId };
+    let maneuver: RouteStep['maneuver'] = 'STRAIGHT';
+    let instruction = 'Continue straight toward ' + (node.label ?? 'the next junction') + '.';
+    if (previous && next) {
+      const ax = node.x - previous.x, ay = node.y - previous.y;
+      const bx = next.x - node.x, by = next.y - node.y;
+      const magnitude = Math.hypot(ax, ay) * Math.hypot(bx, by);
+      if (magnitude > 0) {
+        const cross = (ax * by - ay * bx) / magnitude;
+        const dot = (ax * bx + ay * by) / magnitude;
+        if (dot < 0.75 && Math.abs(cross) > 0.35) {
+          maneuver = cross > 0 ? 'RIGHT' : 'LEFT';
+          instruction = (maneuver === 'LEFT' ? 'Turn left' : 'Turn right') + (node.label ? ' at ' + node.label : ' at the next junction') + '.';
+        }
+      }
+    }
+    if (outgoing?.distanceMeters !== undefined && outgoing.distanceMeters > 0) {
+      instruction += ' Then continue for ' + (outgoing.distanceMeters >= 100 ? Math.round(outgoing.distanceMeters) : Math.round(outgoing.distanceMeters * 10) / 10) + ' metres.';
+    }
+    return { nodeId, edgeId: incoming?.id, instruction, maneuver, distanceMeters: incoming?.distanceMeters, floorId: node.floorId, buildingId: node.buildingId };
   });
 }
 
