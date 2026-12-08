@@ -34,8 +34,8 @@ function makeEntry(input:RecordValue){
  const name=text(input.name);
  const aliases=unique([...(Array.isArray(input.aliases)?input.aliases:[]),...(Array.isArray(input.searchableTerms)?input.searchableTerms:[])]);
  return {
-  id:String(input.id),name,description:text(input.description),aliases,
-  category:text(input.category)||'Custom Categories',categoryId:text(input.categoryId)||undefined,
+  id:String(input.id),name,description:text(input.description),aliases,searchableTerms:aliases,
+  category:text(input.category)||'Custom Categories',categoryId:text(input.categoryId)||'custom',
   icon:text(input.icon)||undefined,locationId:String(input.locationId),locationName:text(input.locationName),
   buildingId:text(input.buildingId)||undefined,buildingName:text(input.buildingName)||undefined,
   floorId:text(input.floorId)||undefined,floorName:text(input.floorName)||undefined,
