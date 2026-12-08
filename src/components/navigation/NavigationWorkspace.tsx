@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
+import {useSearchParams} from 'react-router-dom';
 import {Accessibility,ArrowDown,ArrowUp,ChevronDown,ChevronUp,LocateFixed,Layers3,MapPin,Minus,Navigation,Plus,X} from 'lucide-react';
 import {useAppStore} from '../../store/appStore';
 import {fetchPublishedNavigationGraph,getRoute,type NavigationGraph,type NavigationNode,type NavigationRoute} from '../../services/navigation';
@@ -9,12 +10,13 @@ const norm=(s?:string)=>s?.trim().toLowerCase()??'';
 type XY={x:number;y:number};
 
 export function NavigationWorkspace(){
+ const [searchParams]=useSearchParams();
  const selected=useAppStore(s=>s.selectedDestination),accessibility=useAppStore(s=>s.accessibility),updateAccessibility=useAppStore(s=>s.updateAccessibility),gpsNodeId=useAppStore(s=>s.gpsNodeId),navigationStartNodeId=useAppStore(s=>s.navigationStartNodeId),setNavigationStartNodeId=useAppStore(s=>s.setNavigationStartNodeId);
  const [graph,setGraph]=useState<NavigationGraph|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState('');
  const [origin,setOrigin]=useState(''),[route,setRoute]=useState<NavigationRoute|null>(null),[alternatives,setAlternatives]=useState<NavigationRoute[]>([]);
  const [alternative,setAlternative]=useState(0),[floor,setFloor]=useState(''),[zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0}),[expanded,setExpanded]=useState(true),[step,setStep]=useState(0);
  const [drag,setDrag]=useState<{x:number;y:number;px:number;py:number}|null>(null);
- useEffect(()=>{setGraph(null);setRoute(null);setAlternatives([]);setOrigin('');setError('');if(!selected?.locationId||selected.locationId==='unassigned')return;let live=true;setLoading(true);fetchPublishedNavigationGraph(selected.locationId).then(g=>{if(live){setGraph(g);setFloor(selected.floorId??g.nodes.find(n=>n.floorId)?.floorId??'');}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load published navigation graph.');}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[selected?.locationId,selected?.floorId]);
+ useEffect(()=>{setGraph(null);setRoute(null);setAlternatives([]);setOrigin('');setError('');if(!selected?.locationId||selected.locationId==='unassigned')return;let live=true;setLoading(true);fetchPublishedNavigationGraph(selected.locationId).then(g=>{if(live){setGraph(g);setFloor(searchParams.get('floor')??selected.floorId??g.nodes.find(n=>n.floorId)?.floorId??'');}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load published navigation graph.');}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[selected?.locationId,selected?.floorId,searchParams]);
  const nodes=graph?.nodes??[],nodeMap=useMemo(()=>new Map(nodes.map(n=>[n.id,n])),[nodes]);
  const destination=useMemo(()=>selected?nodes.find(n=>n.id===selected.nodeId)||nodes.find(n=>norm(n.label)===norm(selected.name))||nodes.find(n=>norm(n.label)&&norm(selected.name).includes(norm(n.label))):undefined,[nodes,selected]);
  const starts=nodes.filter(n=>n.id!==destination?.id&&['ENTRANCE','JUNCTION','DESTINATION','EXIT','TRANSIT'].includes(n.kind)).sort((a,b)=>(a.label??a.id).localeCompare(b.label??b.id));
