@@ -9,7 +9,7 @@ export function createPublicRouteUrl(input:PublicRouteLink,baseUrl=window.locati
 }
 export interface ParsedPublicRouteLink extends PublicRouteLink {}
 export function parsePublicRouteUrl(search:string):{route:ParsedPublicRouteLink|null;error:string|null} {
- const params=new URLSearchParams(search);if(!params.has('location')&&!params.has('end')&&!params.has('start'))return {route:null,error:null};
+ const params=new URLSearchParams(search);if(!params.has('start')&&!params.has('end')&&!params.has('organization'))return {route:null,error:null};
  const organizationId=params.get('organization')??'',locationId=params.get('location')??'',startNodeId=params.get('start')??'',endDestinationId=params.get('end')??'',buildingId=params.get('building')??undefined,floorId=params.get('floor')??undefined;
  if(!safeId(organizationId)||!safeId(locationId)||!safeId(startNodeId)||!safeId(endDestinationId)||(buildingId&&!safeId(buildingId))||(floorId&&!safeId(floorId)))return {route:null,error:'This shared route link is incomplete or invalid. Search for a destination and choose a starting point instead.'};
  const bool=(key:string)=>params.get(key)==='true';
