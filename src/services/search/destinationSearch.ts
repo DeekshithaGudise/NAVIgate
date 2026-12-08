@@ -17,7 +17,6 @@ export async function fetchDestinationIndex(locationId?:string,signal?:AbortSign
  return body as DestinationIndex;
 }
 
-export function normalizeSearchText(value:string){return value.normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 export function normalizeSearchText(value:string){return value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
  const row=Array.from({length:b.length+1},(_,i)=>i);
  for(let i=1;i<=a.length;i++){let diagonal=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const above=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,diagonal+(a[i-1]===b[j-1]?0:1));diagonal=above;}}
@@ -31,7 +30,7 @@ function fieldScore(queryToken:string,field:string){
  let best=0;for(const word of value.split(' ')){if(word.length<3||queryToken.length<3)continue;const distance=editDistance(queryToken,word);const allowance=queryToken.length>=7?2:1;if(distance<=allowance)best=Math.max(best,65-distance*12);}return best;
 }
 export function destinationScore(destination:SearchDestination,query:string){
- const tokens=normalizeSearchText(query).split(' ').filter(Boolean);if(!tokens.length)return 0;
+ const tokens=normalizeSearchText(query).split(' ').filter(token=>token&&!['near','nearest','closest','find','show','where','is','the','to','please','me','a','an'].includes(token));if(!tokens.length)return 0;
  const fields=[destination.name,destination.description??'',destination.category,destination.buildingName??'',destination.floorName??'',destination.locationName,...destination.aliases,...destination.searchableTerms];
  let total=0;for(const token of tokens){const best=Math.max(0,...fields.map(field=>fieldScore(token,field)));if(!best)return 0;total+=best;}
  const normalizedName=normalizeSearchText(destination.name),fullQuery=normalizeSearchText(query);
@@ -51,5 +50,6 @@ export function rankDestinations(index:SearchDestination[],query:string,category
  return index.map(destination=>({destination,score:destinationScore(destination,query)})).filter(item=>item.score>0&&(!normalizedCategory||displayCategory(item.destination.category)===normalizedCategory)).sort((a,b)=>b.score-a.score||a.destination.name.localeCompare(b.destination.name)).slice(0,10).map(item=>item.destination);
 }
 export function suggestDestinations(index:SearchDestination[],query:string){
- return index.map(destination=>({destination,score:destinationScore(destination,query)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(item=>item.destination);
+ const ranked=index.map(destination=>({destination,score:destinationScore(destination,query)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(item=>item.destination);
+ return ranked.length?ranked:[...index].sort((a,b)=>(b.popularityScore??0)-(a.popularityScore??0)||a.name.localeCompare(b.name)).slice(0,3);
 }
