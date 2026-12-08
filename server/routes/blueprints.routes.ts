@@ -14,7 +14,6 @@ import {
 
 import {
  uploadBlueprints,
- listBlueprints,
  saveCalibration,
  getProcessedBlueprint,
  saveStudioDraft,
@@ -57,8 +56,6 @@ const upload=multer({
 
 router.post('/upload',upload.array('files',12));
 
-// Library list — keep this before the /:id route.
-router.get('/',listBlueprints);
 
 // Individual blueprint and editing routes.
 router.get('/:id',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR','VIEWER'),getProcessedBlueprint);
