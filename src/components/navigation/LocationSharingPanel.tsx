@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {Check,Copy,LocateFixed,QrCode,RadioTower,Share2} from 'lucide-react';
-import QRCode from 'qrcode';
+import * as QRCode from 'qrcode';
 import {useAppStore} from '../../store/appStore';
 import {fetchDestinationIndex} from '../../services/search/destinationSearch';
 import {fetchPublishedNavigationGraph,getRoute,type NavigationGraph,type NavigationRoute,type NavigationNode} from '../../services/navigation';
