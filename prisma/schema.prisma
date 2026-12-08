@@ -64,6 +64,7 @@ model Organization {
   categories  Category[]
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
+  members     OrganizationMember[]
 }
 
 model Location {
@@ -256,4 +257,24 @@ model IssueReport {
   description String
   status      IssueStatus @default(OPEN)
   createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  edgeId      String?
+  photoUrl    String?
+  resolutionNote String?
+  resolvedAt  DateTime?
+  @@index([locationId, status, createdAt])
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  email          String
+  displayName    String?
+  role           String       @default("VIEWER")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  @@unique([organizationId, userId])
+  @@index([organizationId, role])
 }
