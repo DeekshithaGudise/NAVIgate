@@ -20,6 +20,17 @@ function kindAliases(kind:string,label:string){
  return unique([...aliases,label]);
 }
 
+function categoryAliases(category:string){
+ const value=category.toLocaleLowerCase();
+ if(value.includes('faculty'))return ['professor','professors','faculty cabin','professor cabin','office'];
+ if(value.includes('amenit'))return ['washroom','restroom','toilet','cafeteria'];
+ if(value.includes('academic'))return ['department','departments'];
+ if(value.includes('laborator'))return ['lab','laboratory'];
+ if(value.includes('library'))return ['reading room','books'];
+ if(value.includes('access'))return ['entrance','entry','parking'];
+ return [];
+}
+
 function categoryFor(kind:string,category:string){
  if(category)return category;
  const map:Record<string,string>={
@@ -74,7 +85,7 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
    for(const destination of location.destinations){
     add({
      id:destination.id,name:destination.name,description:destination.description,
-     searchableTerms:destination.searchableTerms,category:destination.category.name,
+     searchableTerms:[...destination.searchableTerms,...categoryAliases(destination.category.name)],aliases:categoryAliases(destination.category.name),category:destination.category.name,
      categoryId:destination.categoryId,icon:destination.category.icon,locationId:location.id,locationName:location.name,
      buildingId:destination.buildingId,buildingName:destination.building?.name,
      floorId:destination.floorId,floorName:destination.floor?.name,floorLevel:destination.floor?.level,
