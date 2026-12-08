@@ -59,6 +59,23 @@ function isRecord(value:unknown):value is Record<string,any>{
 }
 
 /**
+ * Keep the database copy in sync with the processed sidecar.
+ * The database metadata is the recovery source when local upload storage
+ * is unavailable (for example after a redeploy or volume loss).
+ */
+async function persistBlueprintSnapshot(
+ id:string,
+ snapshot:Record<string,unknown>
+){
+ await prisma.blueprint.update({
+  where:{id},
+  data:{
+   metadata:JSON.parse(JSON.stringify(snapshot))
+  }
+ });
+}
+
+/**
  * Persistent Blueprint Library.
  * Database records remain discoverable even if a processed JSON sidecar
  * is temporarily unavailable.
@@ -399,6 +416,12 @@ export async function saveStudioDraft(req:Request,res:Response,next:NextFunction
    savedAt:new Date().toISOString()
   };
 
+  const databaseId=
+   typeof current.databaseBlueprintId==='string'
+    ?current.databaseBlueprintId
+    :id;
+
+  await persistBlueprintSnapshot(databaseId,current);
   await writeFile(target,JSON.stringify(current,null,2));
 
   res.json({
@@ -529,6 +552,12 @@ export async function saveEditableMap(req:Request,res:Response,next:NextFunction
    savedAt:new Date().toISOString()
   };
 
+  const databaseId=
+   typeof current.databaseBlueprintId==='string'
+    ?current.databaseBlueprintId
+    :id;
+
+  await persistBlueprintSnapshot(databaseId,current);
   await writeFile(target,JSON.stringify(current,null,2));
 
   res.json({blueprint:current});
@@ -697,6 +726,7 @@ export async function reviewStudioDraft(req:Request,res:Response,next:NextFuncti
   context.current.studioDraft.reviewStatus='REVIEWED';
   context.current.studioDraft.reviewedAt=new Date().toISOString();
 
+  await persistBlueprintSnapshot(context.blueprint.id,context.current);
   await writeFile(
    context.target,
    JSON.stringify(context.current,null,2)
@@ -775,6 +805,7 @@ export async function publishStudioDraft(req:Request,res:Response,next:NextFunct
   context.current.publishedVersion=published.version;
   context.current.publishedAt=published.publishedAt?.toISOString();
 
+  await persistBlueprintSnapshot(context.blueprint.id,context.current);
   await writeFile(
    context.target,
    JSON.stringify(context.current,null,2)
@@ -910,6 +941,15 @@ export async function rollbackBlueprintVersion(req:Request,res:Response,next:Nex
     floorId:context.floor.id
    }
   );
+
+  if(context.current.studioDraft){
+   context.current.studioDraft.reviewStatus='PUBLISHED';
+  }
+  context.current.publishedVersion=restored.version;
+  context.current.publishedAt=restored.publishedAt?.toISOString();
+
+  await persistBlueprintSnapshot(context.blueprint.id,context.current);
+  await writeFile(context.target,JSON.stringify(context.current,null,2));
 
   res.json({
    version:{
