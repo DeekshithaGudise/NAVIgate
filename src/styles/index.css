@@ -172,3 +172,41 @@
 .nav-manual-note{margin:2px 0 0;color:#8797a8;font-size:9px;line-height:1.5}
 @media(max-width:1050px){.navigation-map-stage{height:420px}}
 @media(max-width:680px){.navigation-map-stage{height:340px}.navigation-legend{max-width:calc(100% - 24px);gap:7px}.navigation-legend span{font-size:7px}.nav-endpoints{grid-template-columns:1fr}.nav-access-row{gap:9px}.nav-calculate{margin-left:0}.nav-route-summary{grid-template-columns:repeat(2,1fr);row-gap:12px}.navigation-map-head small{max-width:190px}}
+
+
+/* Prompt 7 — location services, public route sharing and QR deep links */
+.location-sharing-panel{margin-top:18px;padding:18px;border:1px solid #e1e9f1;border-radius:15px;background:#fff;box-shadow:0 5px 20px #27415b08}
+.location-sharing-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.location-sharing-heading h3,.location-sharing-panel h3{margin:5px 0 0;color:#29445e;font-size:15px;letter-spacing:-.3px}
+.location-sharing-status{display:flex;align-items:center;gap:6px;color:#7b8da0;font-size:9px}
+.location-services-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding:11px;border:1px solid #e8eef4;border-radius:10px;background:#f9fbfe}
+.location-services-row button,.route-share-actions button{display:flex;align-items:center;gap:7px;border:0;border-radius:8px;padding:9px 11px;background:#3978df;color:white;font-size:10px;font-weight:700}
+.location-services-row button:disabled{opacity:.5}
+.location-services-row>span{color:#42617d;font-size:9px;font-variant-numeric:tabular-nums}
+.location-services-row>small{display:flex;align-items:center;gap:5px;color:#8a99a9;font-size:9px;line-height:1.4}
+.route-share-builder{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:10px;margin-top:12px}
+.route-share-builder label,.route-share-builder>div{display:grid;gap:6px;min-width:0;padding:10px;border:1px solid #e8edf3;border-radius:9px;background:#fafcff}
+.route-share-builder span,.route-share-url span,.qr-location-entry label>span{font-size:8px;letter-spacing:.8px;font-weight:800;color:#91a0af}
+.route-share-builder select{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#3b566f;font-size:10px}
+.route-share-builder strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#2c4964;font-size:11px}
+.route-share-hint{align-self:center;color:#8293a4;font-size:9px}
+.route-share-result{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:13px 0;margin-top:12px;border-top:1px solid #edf1f5;border-bottom:1px solid #edf1f5}
+.route-share-result>div{display:grid;gap:4px}
+.route-share-result strong{color:#2e4d68;font-size:15px}
+.route-share-result small{color:#91a0af;font-size:8px;letter-spacing:.8px}
+.route-share-actions{display:flex;gap:8px;margin-top:12px}
+.route-share-actions button:nth-child(2){background:#edf4ff;color:#3978df}
+.route-share-url{display:grid;gap:6px;margin-top:10px}
+.route-share-url input,.qr-location-entry input{width:100%;min-width:0;padding:10px;border:1px solid #dce5ef;border-radius:8px;background:#fbfdff;color:#526c84;font-size:10px}
+.route-share-qr{display:flex;align-items:center;gap:12px;margin-top:12px}
+.route-share-qr img{width:110px;height:110px;border:1px solid #e5ebf2;border-radius:8px}
+.route-share-qr span{display:flex;align-items:center;gap:6px;color:#70859a;font-size:10px}
+.route-share-privacy{display:block;margin-top:10px;color:#92a0ae;font-size:9px;line-height:1.5}
+.qr-location-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #edf1f5}
+.qr-location-entry label{display:grid;gap:6px;min-width:0}
+.qr-location-entry button{border:0;border-radius:8px;padding:10px 12px;background:#edf4ff;color:#3978df;font-size:10px;font-weight:700}
+.qr-location-entry button:disabled{opacity:.4}
+.qr-location-entry>small{grid-column:1/-1;color:#73879b;font-size:9px}
+.route-restored{display:flex;align-items:center;gap:7px;padding:9px 10px;border-radius:8px;background:#eff8f4;color:#28795f;font-size:10px}
+.nav-route-error{margin-top:10px}
+@media(max-width:680px){.route-share-builder{grid-template-columns:1fr}.qr-location-entry{grid-template-columns:1fr}.qr-location-entry>small{grid-column:auto}.location-sharing-panel{padding:13px}.route-share-result strong{font-size:13px}}

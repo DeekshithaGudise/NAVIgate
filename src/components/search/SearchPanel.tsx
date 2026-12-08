@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState,type KeyboardEvent} from 'react';
+import {useSearchParams} from 'react-router-dom';
 import {Accessibility,BookOpen,Building2,Check,Clock,DoorOpen,FlaskConical,MapPin,Navigation,ParkingCircle,Search,Toilet,UserRound,X} from 'lucide-react';
 import {AccessibilityControls} from '../navigation/AccessibilityControls';
 import {useAppStore} from '../../store/appStore';
@@ -9,12 +10,14 @@ const STANDARD_CATEGORIES=['Departments','Classrooms','Laboratories','Faculty','
 const categoryIcon:Record<string,typeof MapPin>={Departments:Building2,Classrooms:BookOpen,Laboratories:FlaskConical,Faculty:UserRound,Amenities:Toilet,Facilities:Accessibility,Entrances:DoorOpen,Parking:ParkingCircle};
 function CategoryIcon({category}:{category:string}){const Icon=categoryIcon[displayCategory(category)]??MapPin;return <Icon size={15}/>;}
 export function SearchPanel(){
+ const [searchParams]=useSearchParams();
+ const locationFilter=searchParams.get('location')??undefined;
  const [index,setIndex]=useState<SearchDestination[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
  const [query,setQuery]=useState('');const [debouncedQuery,setDebouncedQuery]=useState('');const [activeCategory,setActiveCategory]=useState('All places');
  const [focused,setFocused]=useState(false);const [highlighted,setHighlighted]=useState(0);const [recentIds,setRecentIds]=useState<string[]>([]);const [navigateRequested,setNavigateRequested]=useState(false);
  const inputRef=useRef<HTMLInputElement>(null);
  const selectedDestination=useAppStore(state=>state.selectedDestination);const setSelectedDestination=useAppStore(state=>state.setSelectedDestination);
- useEffect(()=>{const controller=new AbortController();fetchDestinationIndex(undefined,controller.signal).then(data=>{setIndex(data.destinations);setError('');}).catch(reason=>{if(!(reason instanceof Error&&reason.name==='AbortError'))setError(reason instanceof Error?reason.message:'Unable to load map destinations.');}).finally(()=>setLoading(false));return()=>controller.abort();},[]);
+ useEffect(()=>{const controller=new AbortController();fetchDestinationIndex(locationFilter,controller.signal).then(data=>{setIndex(data.destinations);setError('');}).catch(reason=>{if(!(reason instanceof Error&&reason.name==='AbortError'))setError(reason instanceof Error?reason.message:'Unable to load map destinations.');}).finally(()=>setLoading(false));return()=>controller.abort();},[locationFilter]);
  useEffect(()=>{const handle=(event:globalThis.KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();inputRef.current?.focus();}};window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle);},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>setDebouncedQuery(query.trim()),220);return()=>window.clearTimeout(timer);},[query]);
  useEffect(()=>{try{const value=JSON.parse(localStorage.getItem(RECENT_KEY)??'[]');if(Array.isArray(value))setRecentIds(value.filter((id):id is string=>typeof id==='string').slice(0,6));}catch{setRecentIds([]);}},[]);

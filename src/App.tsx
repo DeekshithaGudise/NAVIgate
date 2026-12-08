@@ -8,6 +8,7 @@ import { SettingsPage } from './pages/SettingsPage';
 export default function App() {
   return <AppShell><Routes>
     <Route path="/" element={<DashboardPage />} />
+    <Route path="/navigate" element={<DashboardPage />} />
     <Route path="/upload" element={<UploadPage />} />
     <Route path="/locations" element={<LocationsPage />} />
     <Route path="/settings" element={<SettingsPage />} />
