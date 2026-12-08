@@ -33,9 +33,14 @@ export function requireBlueprintOrganizationRole(...roles:OrganizationRole[]){
  return async(req:Request,res:Response,next:NextFunction)=>{
   try{
    const token=(req.header('authorization')??'').replace(/^Bearer /,'');const claims=verifyToken(token);
-   if(!claims){res.status(401).json({error:'A valid organization access token is required.'});return;}
    const blueprintId=String(req.params.id??'');const blueprint=await prisma.blueprint.findUnique({where:{id:blueprintId},include:{location:true}});
    if(!blueprint){res.status(404).json({error:'Blueprint not found.'});return;}
+   if(!claims&&!blueprint.locationId&&req.method==='PUT'){
+    const requestedLocation=String(req.body?.calibration?.locationId??'');
+    if(requestedLocation){res.status(401).json({error:'An organization token is required before associating a blueprint with a location.'});return;}
+    next();return;
+   }
+   if(!claims){res.status(401).json({error:'A valid organization access token is required.'});return;}
    const organizationId=blueprint.location?.organizationId??claims.organizationId??'';
    if(!organizationId||claims.organizationId&&claims.organizationId!==organizationId){res.status(403).json({error:'This blueprint is not available in your organization scope.'});return;}
    const member=await prisma.organizationMember.findUnique({where:{organizationId_userId:{organizationId,userId:claims.sub}}});
