@@ -11,10 +11,10 @@ import {originalDir,allowed,extension,processBlueprint} from '../services/bluepr
 const router=Router();
 const storage=multer.diskStorage({destination:async(_req,_file,cb)=>{try{await mkdir(originalDir,{recursive:true});cb(null,originalDir);}catch(e){cb(e as Error,originalDir);}},filename:(_req,file,cb)=>cb(null,randomUUID()+path.extname(file.originalname).toLowerCase())});
 const upload=multer({storage,limits:{fileSize:35*1024*1024,files:12},fileFilter:(_req,file,cb)=>{if(!allowed.has(extension(file.originalname))){cb(new Error('Unsupported blueprint format.'));return;}cb(null,true);}});
-router.use('/:organizationId',requireOrganizationRole('OWNER','ADMIN','EDITOR'));
+router.use('/:organizationId',requireOrganizationRole());
 router.get('/:organizationId/overview',requireOrganizationRole('OWNER','ADMIN','EDITOR','VIEWER'),adminOverview);
 router.post('/:organizationId/buildings',createBuilding);
-router.delete('/:organizationId/buildings/:buildingId',createBuilding as never);
+router.delete('/:organizationId/buildings/:buildingId',deleteBuilding);
 router.post('/:organizationId/floors',createFloor);
 router.delete('/:organizationId/floors/:floorId',deleteFloor);
 router.post('/:organizationId/destinations',upsertDestination);
