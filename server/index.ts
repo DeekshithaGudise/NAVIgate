@@ -5,6 +5,7 @@ import path from 'node:path';
 import {healthRouter} from './routes/health.routes.js';
 import {locationsRouter} from './routes/locations.routes.js';
 import {blueprintsRouter} from './routes/blueprints.routes.js';
+import {searchRouter} from './routes/search.routes.js';
 import {uploadErrorHandler} from './middleware/uploadErrorHandler.js';
 import {errorHandler} from './middleware/errorHandler.js';
 const app=express();
@@ -15,6 +16,7 @@ app.use('/uploads',express.static(path.resolve(process.cwd(),'uploads'),{dotfile
 app.use('/api/health',healthRouter);
 app.use('/api/locations',locationsRouter);
 app.use('/api/blueprints',blueprintsRouter);
+app.use('/api/search',searchRouter);
 app.use(uploadErrorHandler);
 app.use(errorHandler);
 app.listen(port,()=>console.info(`NAVigate API listening on http://localhost:${port}`));
