@@ -3,6 +3,7 @@ import {prisma} from '../models/prisma.js';
 
 type RecordValue=Record<string,any>;
 const isRecord=(value:unknown):value is RecordValue=>typeof value==='object'&&value!==null&&!Array.isArray(value);
+const metadataRecord=(value:unknown):RecordValue=>isRecord(value)?value as RecordValue:{};
 const text=(value:unknown)=>typeof value==='string'?value.trim():'';
 const unique=(values:unknown[])=>[...new Set(values.map(text).filter(Boolean))];
 
@@ -107,7 +108,7 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
     });
    }
    for(const blueprint of location.blueprints){
-    const metadata=isRecord(blueprint.metadata)?blueprint.metadata:{};
+    const metadata=metadataRecord(blueprint.metadata);
     const editableMap=isRecord(metadata.editableMap)?metadata.editableMap:{};
     const mapElements=Array.isArray(editableMap.elements)?editableMap.elements:[];
     const calibration=isRecord(metadata.calibration)?metadata.calibration:{};
@@ -171,7 +172,7 @@ export async function getDestinationIndex(req:Request,res:Response,next:NextFunc
     select:{id:true,name:true,format:true,metadata:true}
    });
    for(const blueprint of unassignedBlueprints){
-    const metadata=isRecord(blueprint.metadata)?blueprint.metadata:{};
+    const metadata=metadataRecord(blueprint.metadata);
     const editableMap=isRecord(metadata.editableMap)?metadata.editableMap:{};
     const elements=Array.isArray(editableMap.elements)?editableMap.elements:[];
     const originalPath=text(metadata.originalPath).replace(/\\/g,'/');
