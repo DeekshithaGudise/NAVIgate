@@ -4,7 +4,7 @@ import {Accessibility,ArrowDown,ArrowUp,ChevronDown,ChevronUp,LocateFixed,Layers
 import {useAppStore} from '../../store/appStore';
 import {fetchPublishedNavigationGraph,getRoute,type NavigationGraph,type NavigationNode,type NavigationRoute} from '../../services/navigation';
 import {fetchDestinationIndex} from '../../services/search/destinationSearch';
-import {cacheOfflineMap,downloadMapAssets,readMapAsset,readOfflineMap} from '../../services/offline/offlineStore';
+import {cacheOfflineMap,downloadMapAssets,loadMapAsset,readOfflineMap} from '../../services/offline/offlineStore';
 
 const distance=(m:number)=>m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m';
 const duration=(s:number)=>Math.max(1,Math.round(s/60))+' min';
@@ -21,7 +21,7 @@ export function NavigationWorkspace(){
  const [alternative,setAlternative]=useState(0),[floor,setFloor]=useState(''),[zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0}),[expanded,setExpanded]=useState(true),[step,setStep]=useState(0);
  const [drag,setDrag]=useState<{x:number;y:number;px:number;py:number}|null>(null);
  useEffect(()=>{setGraph(null);setRoute(null);setAlternatives([]);setOrigin('');setError('');if(!selected?.locationId||selected.locationId==='unassigned')return;let live=true;setLoading(true);fetchPublishedNavigationGraph(selected.locationId).then(async g=>{if(live){setGraph(g);setUsingOfflineMap(!navigator.onLine);const cached=await readOfflineMap(selected.locationId).catch(()=>null);if(cached)setCachedAt(cached.cachedAt);setFloor(searchParams.get('floor')??selected.floorId??g.nodes.find(n=>n.floorId)?.floorId??'');}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load published navigation graph.');}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[selected?.locationId,selected?.floorId,searchParams]);
- useEffect(()=>{let live=true;let objectUrl='';if(selected?.mapImageUrl){readMapAsset(selected.mapImageUrl).then(blob=>{if(!live||!blob)return;objectUrl=URL.createObjectURL(blob);setFloorplanObjectUrl(objectUrl);}).catch(()=>undefined);}else setFloorplanObjectUrl('');return()=>{live=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};},[selected?.mapImageUrl]);
+ useEffect(()=>{let live=true;let objectUrl='';if(selected?.mapImageUrl){loadMapAsset(selected.mapImageUrl).then(blob=>{if(!live||!blob)return;objectUrl=URL.createObjectURL(blob);setFloorplanObjectUrl(objectUrl);}).catch(()=>undefined);}else setFloorplanObjectUrl('');return()=>{live=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};},[selected?.mapImageUrl]);
  const nodes=graph?.nodes??[],nodeMap=useMemo(()=>new Map(nodes.map(n=>[n.id,n])),[nodes]);
  const destination=useMemo(()=>selected?nodes.find(n=>n.id===selected.nodeId)||nodes.find(n=>norm(n.label)===norm(selected.name))||nodes.find(n=>norm(n.label)&&norm(selected.name).includes(norm(n.label))):undefined,[nodes,selected]);
  const starts=nodes.filter(n=>n.id!==destination?.id&&['ENTRANCE','JUNCTION','DESTINATION','EXIT','TRANSIT'].includes(n.kind)).sort((a,b)=>(a.label??a.id).localeCompare(b.label??b.id));
