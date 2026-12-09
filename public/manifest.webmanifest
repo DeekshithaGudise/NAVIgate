@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "NAVigate — Universal Navigation",
+  "short_name": "NAVigate",
+  "description": "Indoor and outdoor wayfinding with offline maps.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7fb",
+  "theme_color": "#f4f7fb",
+  "icons": [
+    {"src": "/icons/navigate-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
