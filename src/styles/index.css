@@ -294,3 +294,5 @@
 @media(max-width:680px){.nav-map-actions{align-items:flex-end;flex-direction:column}.nav-offline-download{font-size:9px;padding:7px 8px}.offline-status{margin-left:0;margin-right:0}}
 
 .navigation-floorplan-view{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:14px;background:#edf2f7}.navigation-floorplan-view img{display:block;max-width:100%;max-height:calc(100% - 24px);width:auto;height:auto;object-fit:contain;image-rendering:auto}.navigation-floorplan-view span{font-size:9px;color:#78899b;background:#ffffffd9;padding:5px 8px;border-radius:5px}
+
+@media(max-width:680px){.offline-status{justify-content:center;padding:8px 5px}.offline-status strong,.offline-status small,.install-app-button{display:none}.offline-status>span{display:grid}}
