@@ -1,4 +1,5 @@
 import type {Destination} from '../../types';
+import {readDestinationIndex,cacheDestinationIndex} from '../offline/offlineStore';
 
 const API_BASE=import.meta.env.VITE_API_BASE_URL??'http://localhost:4000/api';
 
@@ -11,10 +12,7 @@ export interface DestinationIndex {destinations:SearchDestination[];categories:s
 
 export async function fetchDestinationIndex(locationId?:string,signal?:AbortSignal):Promise<DestinationIndex>{
  const query=locationId?'?locationId='+encodeURIComponent(locationId):'';
- const response=await fetch(API_BASE+'/search/destinations'+query,{signal});
- const body=await response.json();
- if(!response.ok)throw new Error(body.error??'Unable to load destinations from the map.');
- return body as DestinationIndex;
+ try{const response=await fetch(API_BASE+'/search/destinations'+query,{signal});const body=await response.json();if(!response.ok)throw new Error(body.error??'Unable to load destinations from the map.');const index=body as DestinationIndex;await cacheDestinationIndex(locationId??'all',index).catch(()=>undefined);return index;}catch(error){if(signal?.aborted)throw error;const cached=await readDestinationIndex(locationId??'all');if(cached)return cached;throw error instanceof Error?error:new Error('Destinations are unavailable online and no offline copy exists.');}
 }
 
 export function normalizeSearchText(value:string){return value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
