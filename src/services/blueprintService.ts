@@ -1,4 +1,5 @@
 import type {BlueprintFormat} from '../types';
+import {cacheLocationOptions,readLocationOptions} from './offline/offlineStore';
 export interface BlueprintFileResult {id:string;calibration?:Record<string,any>;editableMap?:EditableMapDraft;studioDraft?:StudioDraft;originalFileName:string;format:string;originalPath:string;processedPath:string;metadata:{width:number;height:number;pages?:number;units?:string;coordinateSystem:string;scaleKnown:boolean;orientationDegrees:number;sourceBytes:number};extractedText:string[];detectedElements:Array<{id:string;type:string;label:string;confidence:number;source:string;reviewRequired:boolean}>;geometry:{type:string;features:unknown[]};processing:{status:'READY_FOR_REVIEW'|'MANUAL_SETUP_REQUIRED';warnings:string[];processedAt:string};}
 export interface CalibrationPayload {locationId?:string;buildingId?:string;floorId?:string;knownDistanceMeters:number;pixelDistance:number;metersPerPixel:number;orientationDegrees:number;units:'METERS'|'FEET'|'DEGREES'|'DRAWING_UNITS';northReference:'MAP_TOP_IS_NORTH'|'CUSTOM';entrances:string[];exits:string[];buildingBoundaryConfirmed:boolean;manualSetup:boolean;elements:BlueprintFileResult['detectedElements'];}
 const API=import.meta.env.VITE_API_URL??import.meta.env.VITE_API_BASE_URL??'http://localhost:4000/api';
@@ -7,7 +8,7 @@ export async function saveBlueprintCalibration(id:string,calibration:Calibration
 export const acceptedBlueprintFormats:BlueprintFormat[]=['PDF','PNG','JPG','JPEG','SVG','GEOJSON'];
 
 export interface LocationOption {id:string;name:string;buildings:Array<{id:string;name:string;floors:Array<{id:string;name:string;level:number}>}>;}
-export async function fetchLocationOptions():Promise<LocationOption[]>{const response=await fetch(`${API}/locations`);if(!response.ok)throw new Error('Unable to load locations.');return response.json();}
+export async function fetchLocationOptions():Promise<LocationOption[]>{try{const response=await fetch(`${API}/locations`);if(!response.ok)throw new Error('Unable to load locations.');const locations=await response.json() as LocationOption[];await cacheLocationOptions(locations).catch(()=>undefined);return locations;}catch(error){const cached=await readLocationOptions<LocationOption[]>();if(cached)return cached;throw error instanceof Error?error:new Error('Locations are unavailable offline.');}}
 
 export type StudioNodeKind='ENTRANCE'|'JUNCTION'|'DESTINATION'|'ELEVATOR'|'STAIR'|'RAMP'|'EXIT'|'TRANSIT';
 export interface StudioDraft {version:1;coordinateSpace:'BLUEPRINT_LOCAL';sourceUnits:string;reviewStatus:'DRAFT';nodes:Array<{id:string;label:string;kind:StudioNodeKind;x:number;y:number}>;edges:Array<{id:string;fromNodeId:string;toNodeId:string;kind:'CORRIDOR';distance:number;accessible:boolean;bidirectional:boolean}>;}
