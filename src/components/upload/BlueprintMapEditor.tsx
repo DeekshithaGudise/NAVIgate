@@ -1,8 +1,8 @@
 import {useMemo,useRef,useState} from 'react';
 import {Check,ChevronDown,Expand,Grid3X3,Layers,MousePointer2,Move,Redo2,Save,Undo2,ZoomIn,ZoomOut} from 'lucide-react';
-import {saveBlueprintMap,type MapElement,type MapElementKind} from '../../services/blueprintService';
+import {saveBlueprintMap,type MapElement,type MapElementKind,type EditableMapDraft} from '../../services/blueprintService';
 
-type Props={blueprintId:string;backgroundUrl?:string;sourceWidth?:number;sourceHeight?:number;buildingName?:string;floorName?:string};
+type Props={blueprintId:string;backgroundUrl?:string;sourceWidth?:number;sourceHeight?:number;buildingName?:string;floorName?:string;token?:string;initialMap?:EditableMapDraft};
 const tools:Array<{kind:MapElementKind;label:string;shape:'area'|'point'}>=[
  {kind:'ROOM',label:'Room',shape:'area'},{kind:'CORRIDOR',label:'Corridor',shape:'area'},
  {kind:'PARKING',label:'Parking',shape:'area'},{kind:'ENTRANCE',label:'Entrance',shape:'point'},
@@ -14,10 +14,10 @@ const tools:Array<{kind:MapElementKind;label:string;shape:'area'|'point'}>=[
 ];
 const uid=()=>globalThis.crypto?.randomUUID?.()??`map-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const initial=(kind:MapElementKind,x:number,y:number):MapElement=>({id:uid(),kind,label:tools.find(t=>t.kind===kind)?.label??kind,x,y,width:kind==='ROOM'?130:kind==='CORRIDOR'?190:kind==='PARKING'?170:0,height:kind==='ROOM'?90:kind==='CORRIDOR'?48:kind==='PARKING'?110:0,rotation:0,floor:'',description:'',category:kind,visible:true});
-export function BlueprintMapEditor({blueprintId,backgroundUrl,sourceWidth=1000,sourceHeight=700,buildingName='Unassigned building',floorName='Unassigned floor'}:Props){
- const [elements,setElements]=useState<MapElement[]>([]),[selected,setSelected]=useState<string|null>(null),[tool,setTool]=useState<MapElementKind|null>(null);
- const [floors,setFloors]=useState([...new Set(['Basement 2','Basement 1','Ground floor','First floor','Second floor','Third floor','Fourth floor',floorName])]),[newFloor,setNewFloor]=useState('');
- const [zoom,setZoom]=useState(1),[offset,setOffset]=useState({x:0,y:0}),[panMode,setPanMode]=useState(false),[grid,setGrid]=useState(true),[layersOpen,setLayersOpen]=useState(true),[fullscreen,setFullscreen]=useState(false),[floor,setFloor]=useState(floorName),[building,setBuilding]=useState(buildingName),[saving,setSaving]=useState(false),[saved,setSaved]=useState(false),[error,setError]=useState('');
+export function BlueprintMapEditor({blueprintId,backgroundUrl,sourceWidth=1000,sourceHeight=700,buildingName='Unassigned building',floorName='Unassigned floor',token,initialMap}:Props){
+ const [elements,setElements]=useState<MapElement[]>(initialMap?.elements??[]),[selected,setSelected]=useState<string|null>(null),[tool,setTool]=useState<MapElementKind|null>(null);
+ const [floors,setFloors]=useState(initialMap?.floors??[...new Set(['Basement 2','Basement 1','Ground floor','First floor','Second floor','Third floor','Fourth floor',floorName])]),[newFloor,setNewFloor]=useState('');
+ const [zoom,setZoom]=useState(1),[offset,setOffset]=useState({x:0,y:0}),[panMode,setPanMode]=useState(false),[grid,setGrid]=useState(true),[layersOpen,setLayersOpen]=useState(true),[fullscreen,setFullscreen]=useState(false),[floor,setFloor]=useState(initialMap?.floor??floorName),[building,setBuilding]=useState(initialMap?.building??buildingName),[saving,setSaving]=useState(false),[saved,setSaved]=useState(false),[error,setError]=useState('');
  const [history,setHistory]=useState<MapElement[][]>([]),[future,setFuture]=useState<MapElement[][]>([]);
  const svg=useRef<SVGSVGElement>(null),drag=useRef<{id:string;dx:number;dy:number}|null>(null),pan=useRef<{x:number;y:number;ox:number;oy:number}|null>(null);
  const active=elements.find(e=>e.id===selected&&e.floor===floor),visible=elements.filter(e=>e.floor===floor&&e.visible!==false);
@@ -31,7 +31,7 @@ export function BlueprintMapEditor({blueprintId,backgroundUrl,sourceWidth=1000,s
  const redo=()=>{if(!future.length)return;setHistory(h=>[...h,elements]);setElements(future[0]);setFuture(f=>f.slice(1));setSaved(false);};
  const deleteSelected=()=>{if(selected)record(elements.filter(e=>e.id!==selected));setSelected(null);};
  const update=(patch:Partial<MapElement>)=>{if(active)record(elements.map(e=>e.id===active.id?{...e,...patch}:e));};
- const save=async()=>{setSaving(true);setError('');try{await saveBlueprintMap(blueprintId,{version:1,coordinateSpace:'NORMALIZED_BLUEPRINT',canvas:{width:1000,height:700},building,floor,floors,elements});setSaved(true);}catch(e){setError(e instanceof Error?e.message:'Could not save the editable map.');}finally{setSaving(false);}};
+ const save=async()=>{setSaving(true);setError('');try{await saveBlueprintMap(blueprintId,{version:1,coordinateSpace:'NORMALIZED_BLUEPRINT',canvas:{width:1000,height:700},building,floor,floors,elements},token);setSaved(true);}catch(e){setError(e instanceof Error?e.message:'Could not save the editable map.');}finally{setSaving(false);}};
  const sortedTools=useMemo(()=>tools,[ ]);
  return <section className={`bp-map-editor ${fullscreen?'is-fullscreen':''}`}>
   <div className="bp-map-editor-head"><div><strong>Interactive digital map editor</strong><span>Place and review physical spaces and access points on the uploaded plan</span></div><span className="bp-review-tag">EDITABLE MAP · DRAFT</span></div>

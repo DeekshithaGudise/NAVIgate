@@ -11,9 +11,10 @@ export async function getPublishedNavigationGraph(req:Request,res:Response,next:
   floorLevel:node.floor?.level,floorName:node.floor?.name,buildingName:node.building?.name,kind:node.kind,x:node.x,y:node.y,coordinateUnits:node.latitude!==null&&node.longitude!==null?'DEGREES' as const:'METERS' as const,
   latitude:node.latitude??undefined,longitude:node.longitude??undefined,label:node.label??undefined,accessible:node.accessible,
  })));
- const edges=location.mapVersions.flatMap(version=>version.edges.map(edge=>({
+ const edges=location.mapVersions.flatMap(version=>version.edges.filter(edge=>!edge.isBlocked).map(edge=>({
   id:edge.id,fromNodeId:edge.fromNodeId,toNodeId:edge.toNodeId,kind:edge.kind,distanceMeters:edge.distanceMeters,
   bidirectional:edge.bidirectional,accessible:edge.accessible,travelTimeSeconds:edge.travelTimeSeconds??undefined,
+  blocked:edge.isBlocked,
  })));
  res.json({organizationId:location.organizationId,locationId:location.id,version:location.mapVersions.map(v=>`${v.blueprintId}:${v.version}`).join('|'),nodes,edges});
  }catch(error){next(error);}}

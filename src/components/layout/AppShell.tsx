@@ -1,11 +1,13 @@
 import { NavLink } from 'react-router-dom';
-import { Compass, MapPinned, Upload, Settings, Layers3 } from 'lucide-react';
+import { Compass, MapPinned, Upload, Settings, Layers3, Shield, AlertCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 const links = [
   { to: '/', label: 'Explore', icon: Compass },
   { to: '/locations', label: 'Locations', icon: MapPinned },
   { to: '/upload', label: 'Blueprint studio', icon: Upload },
+  { to: '/report', label: 'Report issue', icon: AlertCircle },
+  { to: '/admin', label: 'Admin dashboard', icon: Shield },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 export function AppShell({ children }: { children: ReactNode }) {

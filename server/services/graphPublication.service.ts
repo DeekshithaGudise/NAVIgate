@@ -104,9 +104,10 @@ async function createPublishedRows(tx: Prisma.TransactionClient, versionId: stri
 }
 export async function publishReviewedVersion(versionId: string, graph: PreparedGraph, scope: { buildingId: string; floorId: string }) {
   return prisma.$transaction(async tx => {
-    const version = await tx.mapVersion.findUnique({ where: { id: versionId } });
+    const version = await tx.mapVersion.findUnique({ where: { id: versionId }, include: { blueprint: { select: { replacesBlueprintId: true } } } });
     if (!version || version.status !== 'REVIEWED') throw new Error('Only a reviewed graph version can be published.');
     await tx.mapVersion.updateMany({ where: { blueprintId: version.blueprintId, status: 'PUBLISHED' }, data: { status: 'ARCHIVED' } });
+    if (version.blueprint.replacesBlueprintId) await tx.mapVersion.updateMany({ where: { blueprintId: version.blueprint.replacesBlueprintId, status: 'PUBLISHED' }, data: { status: 'ARCHIVED' } });
     await createPublishedRows(tx, versionId, graph, scope);
     const published = await tx.mapVersion.update({ where: { id: versionId }, data: { status: 'PUBLISHED', publishedAt: new Date(), snapshot: { graph } as unknown as Prisma.InputJsonValue } });
     await tx.blueprint.update({ where: { id: version.blueprintId }, data: { status: 'READY' } });
