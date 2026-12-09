@@ -1,0 +1,8 @@
+import {useEffect,useState} from 'react';
+import {CloudOff,Cloud,Download,RefreshCw} from 'lucide-react';
+import {flushQueuedReports,pendingReportCount} from '../../services/offline/offlineStore';
+export function OfflineStatus(){const [online,setOnline]=useState(navigator.onLine),[pending,setPending]=useState(0),[syncing,setSyncing]=useState(false);
+ useEffect(()=>{let alive=true;const refresh=async()=>{const count=await pendingReportCount().catch(()=>0);if(alive)setPending(count);};const onOnline=async()=>{setOnline(true);setSyncing(true);await flushQueuedReports().catch(()=>0);await refresh();if(alive)setSyncing(false);};const onOffline=()=>setOnline(false);window.addEventListener('online',onOnline);window.addEventListener('offline',onOffline);refresh();return()=>{alive=false;window.removeEventListener('online',onOnline);window.removeEventListener('offline',onOffline);};},[]);
+ return <div className={'offline-status '+(!online?'is-offline':'')} role='status'><span>{online?<Cloud size={13}/>:<CloudOff size={13}/>}</span><strong>{online?'Online':'Offline mode'}</strong>{pending>0&&<small>{pending} report{pending===1?'':'s'} queued</small>}{syncing&&<RefreshCw size={12} className='offline-spin'/>}</div>;
+}
+export function InstallAppButton(){const [prompt,setPrompt]=useState<any>(null);useEffect(()=>{const handler=(event:Event)=>{event.preventDefault();setPrompt(event);};window.addEventListener('beforeinstallprompt',handler);return()=>window.removeEventListener('beforeinstallprompt',handler);},[]);if(!prompt)return null;return <button className='install-app-button' onClick={async()=>{await prompt.prompt();setPrompt(null);}}><Download size={14}/> Install app</button>;}
