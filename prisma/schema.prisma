@@ -262,6 +262,7 @@ model IssueReport {
   updatedAt   DateTime    @updatedAt
   edgeId      String?
   photoUrl    String?
+  submissionKey String? @unique
   resolutionNote String?
   resolvedAt  DateTime?
   @@index([locationId, status, createdAt])
