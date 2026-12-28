@@ -27,3 +27,21 @@ OCR and source metadata are candidate extraction only. Extracted text labels are
 - The `uploads/` directory is local development storage. Production should replace it with private object storage, signed access URLs, retention controls and malware scanning.
 - OCR is CPU-intensive; production processing should run in a background job queue with quotas and timeouts.
 - Do not expose the local upload directory publicly in a production deployment. The current static upload route is for local development previews only.
+## Prompt 3 — Blueprint Intelligence Studio (graph draft phase)
+The blueprint review screen now includes a navigation graph draft editor for existing vector linework:
+- GeoJSON/DXF-derived LineString and MultiLineString features are listed as candidates. The reviewer must explicitly select which lines represent walkable centre-lines; walls and unclassified lines are never automatically treated as paths.
+- Selected line vertices become editable blueprint-local graph nodes. Consecutive vertices become corridor draft edges. Coincident vertices are merged using a five-decimal coordinate key.
+- Node labels, node kinds and local x/y coordinates can be edited, and manual nodes can be added or removed. The client checks node/edge references, positive edge lengths and disconnected nodes before saving.
+- `PUT /api/blueprints/:id/studio` validates node/edge structure and stores a versioned `studioDraft` in the processed blueprint JSON. Drafts are capped at 2,000 nodes and 5,000 edges.
+
+This is a **draft graph editor**, not a graph publisher. Distances are in source coordinate units and are not advertised as metres until a proper coordinate transform is applied. The current milestone does not provide raster wall/room segmentation, point-and-click polygon drawing, topology repair, intersection snapping beyond exact rounded coordinate matches, Prisma NavigationNode/NavigationEdge publication, or route execution. Human verification remains mandatory.
+
+
+## Prompt 3 — Interactive map editor (editable-map draft phase)
+The blueprint review workspace now includes a browser-based SVG editing canvas:
+- Displays the uploaded PNG/JPG/SVG source as a reference where available; vector-only and PDF workflows can use the normalized grid canvas and the separate extracted-vector review.
+- Provides zoom controls, fit/reset, pointer panning, fullscreen, grid visibility, undo/redo, element visibility layers, and a floor/building label.
+- Supports placing rooms, corridors, parking areas, entrances, exits, doors, stairs, elevators, escalators, ramps, reception desks, emergency exits, restrooms and custom POIs. Elements can be moved, renamed, resized through properties, rotated, categorized, described and deleted.
+- Saves a validated versioned editable map draft through `PUT /api/blueprints/:id/map`. The server validates element types, ids, coordinates, dimensions and canvas schema before persisting to the processed blueprint JSON.
+
+This is an editable **draft map**, not yet a published navigation map. The current editor uses a normalized 1000×700 canvas and does not yet perform source-specific coordinate transforms, polygon/freehand room boundaries, true edge-handle resizing, multi-floor project-wide map management, cross-floor connector pairing, or PostgreSQL navigation graph publication. Use the separate Navigation graph studio to review explicit line-derived passages; proximity is never treated as proof of a physical connection. PDF page rendering in the editor and robust CAD/raster source overlays remain follow-on work.
