@@ -1,5 +1,6 @@
 
-import {Router} from 'express';
+import {Router,type Request,type Response,type NextFunction} from 'express';
+import {requireBlueprintOrganizationRole} from '../middleware/organizationAuth.js';
 import multer from 'multer';
 import path from 'node:path';
 import {mkdir} from 'node:fs/promises';
@@ -13,7 +14,6 @@ import {
 
 import {
  uploadBlueprints,
- listBlueprints,
  saveCalibration,
  getProcessedBlueprint,
  saveStudioDraft,
@@ -25,6 +25,17 @@ import {
 } from '../controllers/blueprints.controller.js';
 
 const router=Router();
+const UPLOAD_WINDOW_MS=60*60*1000;
+const UPLOAD_LIMIT=3;
+const uploadRequestsByIp=new Map<string,{count:number;resetAt:number}>();
+function limitPublicBlueprintUploads(req:Request,res:Response,next:NextFunction){
+ const now=Date.now(),key=req.ip||req.socket.remoteAddress||'unknown';
+ for(const [ip,entry] of uploadRequestsByIp){if(entry.resetAt<=now)uploadRequestsByIp.delete(ip);}
+ const current=uploadRequestsByIp.get(key);
+ if(!current||current.resetAt<=now){uploadRequestsByIp.set(key,{count:1,resetAt:now+UPLOAD_WINDOW_MS});next();return;}
+ if(current.count>=UPLOAD_LIMIT){res.setHeader('Retry-After',String(Math.max(1,Math.ceil((current.resetAt-now)/1000))));res.status(429).json({error:'Too many blueprint uploads from this network. Please try again later.'});return;}
+ current.count++;next();
+}
 
 const storage=multer.diskStorage({
  destination:async(_req,_file,cb)=>{
@@ -54,20 +65,19 @@ const upload=multer({
  }
 });
 
-router.post('/upload',upload.array('files',12));
+// Public import is retained for first-time Blueprint Studio setup; throttle it to limit anonymous storage/CPU abuse.
+router.post('/upload',limitPublicBlueprintUploads,upload.array('files',12),uploadBlueprints);
 
-// Library list — keep this before the /:id route.
-router.get('/',listBlueprints);
 
 // Individual blueprint and editing routes.
-router.get('/:id',getProcessedBlueprint);
-router.put('/:id/calibration',saveCalibration);
-router.put('/:id/studio',saveStudioDraft);
-router.put('/:id/map',saveEditableMap);
+router.get('/:id',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR','VIEWER'),getProcessedBlueprint);
+router.put('/:id/calibration',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR'),saveCalibration);
+router.put('/:id/studio',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR'),saveStudioDraft);
+router.put('/:id/map',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR'),saveEditableMap);
 
-router.get('/:id/versions',listBlueprintVersions);
-router.post('/:id/review',reviewStudioDraft);
-router.post('/:id/publish',publishStudioDraft);
-router.post('/:id/versions/:version/rollback',rollbackBlueprintVersion);
+router.get('/:id/versions',requireBlueprintOrganizationRole('OWNER','ADMIN','EDITOR','VIEWER'),listBlueprintVersions);
+router.post('/:id/review',requireBlueprintOrganizationRole('OWNER','ADMIN'),reviewStudioDraft);
+router.post('/:id/publish',requireBlueprintOrganizationRole('OWNER','ADMIN'),publishStudioDraft);
+router.post('/:id/versions/:version/rollback',requireBlueprintOrganizationRole('OWNER','ADMIN'),rollbackBlueprintVersion);
 
 export {router as blueprintsRouter};

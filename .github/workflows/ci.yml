@@ -7,6 +7,20 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: navigate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d navigate"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/navigate?schema=public
     steps:
@@ -16,6 +30,8 @@ jobs:
           node-version: 20
       - run: npm install --no-audit --no-fund
       - run: npx prisma validate
+      - run: npx prisma generate
+      - run: npx prisma db push
       - run: npm run build
       - run: npm test
       - name: Smoke test web and API
@@ -23,17 +39,35 @@ jobs:
           npm run dev > /tmp/navigate-dev.log 2>&1 &
           PID=$!
           trap 'kill $PID 2>/dev/null || true' EXIT
+          READY=false
+          WEB_STATUS=000
+          API_STATUS=000
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:5173/ >/dev/null && curl -fsS http://127.0.0.1:4000/api/health >/dev/null; then
+            WEB_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:5173/ || true)
+            API_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:4000/api/health || true)
+            if [ "$WEB_STATUS" = "200" ] && [ "$API_STATUS" = "200" ]; then
+              READY=true
               break
             fi
             sleep 2
           done
-          curl -fsS http://127.0.0.1:5173/ >/dev/null
-          curl -fsS http://127.0.0.1:4000/api/health >/dev/null
+          if [ "$READY" != "true" ]; then
+            echo "Web/API did not become ready (web=$WEB_STATUS api=$API_STATUS). Development server log:"
+            cat /tmp/navigate-dev.log
+            exit 1
+          fi
+          echo "Web server responded with HTTP $WEB_STATUS."
+          echo "API health endpoint responded with HTTP $API_STATUS."
           cat > /tmp/nav-demo.geojson <<'JSON'
           {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Test path"},"geometry":{"type":"LineString","coordinates":[[77.5,13.0],[77.5001,13.0001]]}}]}
           JSON
-          RESULT=$(curl -fsS -F "files=@/tmp/nav-demo.geojson;type=application/geo+json" http://127.0.0.1:4000/api/blueprints/upload)
-          ID=$(node -e 'const r=JSON.parse(process.argv[1]);if(!r.results?.[0]?.id)process.exit(1);process.stdout.write(r.results[0].id)' "$RESULT")
-          curl -fsS "http://127.0.0.1:4000/api/blueprints/$ID" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const b=JSON.parse(s);if(b.geometry?.type!=="FeatureCollection")process.exit(1);console.log("Blueprint upload and processed JSON retrieval passed.")})'
+          UPLOAD_RESPONSE=$(curl -sS -w '__HTTP_STATUS__%{http_code}' -F "files=@/tmp/nav-demo.geojson;type=application/geo+json" http://127.0.0.1:4000/api/blueprints/upload)
+          UPLOAD_STATUS="${UPLOAD_RESPONSE##*__HTTP_STATUS__}"
+          UPLOAD_BODY="${UPLOAD_RESPONSE%__HTTP_STATUS__*}"
+          if [ "$UPLOAD_STATUS" != "201" ]; then
+            echo "Blueprint upload returned HTTP $UPLOAD_STATUS:"
+            echo "$UPLOAD_BODY"
+            cat /tmp/navigate-dev.log
+            exit 1
+          fi
+          node -e 'const r=JSON.parse(process.argv[1]);if(!r.results?.[0]?.id)process.exit(1);console.log("Blueprint upload and processing passed.")' "$UPLOAD_BODY"
