@@ -7,6 +7,20 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: navigate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d navigate"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/navigate?schema=public
     steps:
@@ -16,6 +30,8 @@ jobs:
           node-version: 20
       - run: npm install --no-audit --no-fund
       - run: npx prisma validate
+      - run: npx prisma generate
+      - run: npx prisma db push
       - run: npm run build
       - run: npm test
       - name: Smoke test web and API
@@ -23,12 +39,19 @@ jobs:
           npm run dev > /tmp/navigate-dev.log 2>&1 &
           PID=$!
           trap 'kill $PID 2>/dev/null || true' EXIT
+          READY=false
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:5173/ >/dev/null && curl -fsS http://127.0.0.1:4000/api/health >/dev/null; then
+              READY=true
               break
             fi
             sleep 2
           done
+          if [ "$READY" != "true" ]; then
+            echo "Web/API did not become ready. Development server log:"
+            cat /tmp/navigate-dev.log
+            exit 1
+          fi
           curl -fsS http://127.0.0.1:5173/ >/dev/null
           curl -fsS http://127.0.0.1:4000/api/health >/dev/null
           cat > /tmp/nav-demo.geojson <<'JSON'
