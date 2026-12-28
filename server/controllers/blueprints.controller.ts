@@ -567,6 +567,8 @@ export async function saveEditableMap(req:Request,res:Response,next:NextFunction
 }
 
 function hasAdminAuthorization(req:Request,res:Response):boolean{
+ const actor=res.locals.organizationActor as {role?:string}|undefined;
+ if(actor&&(actor.role==='OWNER'||actor.role==='ADMIN'))return true;
  const expected=process.env.NAVIGATE_ADMIN_TOKEN;
 
  if(!expected){
