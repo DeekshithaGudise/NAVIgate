@@ -61,11 +61,9 @@ jobs:
           cat > /tmp/nav-demo.geojson <<'JSON'
           {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Test path"},"geometry":{"type":"LineString","coordinates":[[77.5,13.0],[77.5001,13.0001]]}}]}
           JSON
-          UPLOAD_RESPONSE=$(curl -sS -w '\n%{http_code}' -F "files=@/tmp/nav-demo.geojson;type=application/geo+json" http://127.0.0.1:4000/api/blueprints/upload)
-          UPLOAD_STATUS="${UPLOAD_RESPONSE##*
-\n'}"
-          UPLOAD_BODY="${UPLOAD_RESPONSE%
-\n'*}"
+          UPLOAD_RESPONSE=$(curl -sS -w '__HTTP_STATUS__%{http_code}' -F "files=@/tmp/nav-demo.geojson;type=application/geo+json" http://127.0.0.1:4000/api/blueprints/upload)
+          UPLOAD_STATUS="${UPLOAD_RESPONSE##*__HTTP_STATUS__}"
+          UPLOAD_BODY="${UPLOAD_RESPONSE%__HTTP_STATUS__*}"
           if [ "$UPLOAD_STATUS" != "201" ]; then
             echo "Blueprint upload returned HTTP $UPLOAD_STATUS:"
             echo "$UPLOAD_BODY"
