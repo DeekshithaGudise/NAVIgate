@@ -65,7 +65,8 @@ const upload=multer({
  }
 });
 
-// Public import is retained for first-time Blueprint Studio setup; throttle it to limit anonymous storage/CPU abuse.\nrouter.post('/upload',limitPublicBlueprintUploads,upload.array('files',12),uploadBlueprints);
+// Public import is retained for first-time Blueprint Studio setup; throttle it to limit anonymous storage/CPU abuse.
+router.post('/upload',limitPublicBlueprintUploads,upload.array('files',12),uploadBlueprints);
 
 
 // Individual blueprint and editing routes.
