@@ -40,15 +40,19 @@ jobs:
           PID=$!
           trap 'kill $PID 2>/dev/null || true' EXIT
           READY=false
+          WEB_STATUS=000
+          API_STATUS=000
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:5173/ >/dev/null && curl -fsS http://127.0.0.1:4000/api/health >/dev/null; then
+            WEB_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:5173/ || true)
+            API_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:4000/api/health || true)
+            if [ "$WEB_STATUS" = "200" ] && [ "$API_STATUS" = "200" ]; then
               READY=true
               break
             fi
             sleep 2
           done
           if [ "$READY" != "true" ]; then
-            echo "Web/API did not become ready. Development server log:"
+            echo "Web/API did not become ready (web=$WEB_STATUS api=$API_STATUS). Development server log:"
             cat /tmp/navigate-dev.log
             exit 1
           fi
