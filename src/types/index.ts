@@ -1,6 +1,6 @@
 export type UUID = string;
 export type MapEnvironment = 'INDOOR' | 'OUTDOOR' | 'HYBRID';
-export type BlueprintFormat = 'PDF' | 'SVG' | 'PNG' | 'JPG' | 'JPEG' | 'WEBP' | 'GEOJSON' | 'OTHER';
+export type BlueprintFormat = 'PDF' | 'SVG' | 'PNG' | 'JPG' | 'JPEG' | 'WEBP' | 'DXF' | 'GEOJSON' | 'OTHER';
 export type NodeType = 'ENTRANCE' | 'JUNCTION' | 'DESTINATION' | 'ELEVATOR' | 'STAIR' | 'RAMP' | 'EXIT' | 'TRANSIT';
 export type EdgeType = 'CORRIDOR' | 'DOOR' | 'STAIR' | 'ELEVATOR' | 'RAMP' | 'OUTDOOR_PATH' | 'CONNECTOR';
 
