@@ -13,6 +13,7 @@ import {errorHandler} from './middleware/errorHandler.js';
 const app=express();
 const port=Number(process.env.API_PORT??4000);
 app.use(cors({origin:process.env.CLIENT_ORIGIN??'http://localhost:5173'}));
+app.get('/api/health',(_req,res)=>res.json({status:'ok',service:'navigate-api',timestamp:new Date().toISOString()}));
 app.use(express.json({limit:'2mb'}));
 app.use('/uploads',express.static(path.resolve(process.cwd(),'uploads'),{dotfiles:'deny',index:false,setHeaders:(res)=>res.setHeader('X-Content-Type-Options','nosniff')}));
 app.use('/api/health',healthRouter);
