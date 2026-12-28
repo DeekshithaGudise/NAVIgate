@@ -54,7 +54,7 @@ const upload=multer({
  }
 });
 
-router.post('/upload',upload.array('files',12));
+router.post('/upload',upload.array('files',12),uploadBlueprints);
 
 
 // Individual blueprint and editing routes.
