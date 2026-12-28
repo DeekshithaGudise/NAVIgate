@@ -56,10 +56,20 @@ jobs:
             cat /tmp/navigate-dev.log
             exit 1
           fi
-          curl -fsS http://127.0.0.1:5173/ >/dev/null
-          curl -fsS http://127.0.0.1:4000/api/health >/dev/null
+          echo "Web server responded with HTTP $WEB_STATUS."
+          echo "API health endpoint responded with HTTP $API_STATUS."
           cat > /tmp/nav-demo.geojson <<'JSON'
           {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Test path"},"geometry":{"type":"LineString","coordinates":[[77.5,13.0],[77.5001,13.0001]]}}]}
           JSON
-          RESULT=$(curl -fsS -F "files=@/tmp/nav-demo.geojson;type=application/geo+json" http://127.0.0.1:4000/api/blueprints/upload)
-          node -e 'const r=JSON.parse(process.argv[1]);if(!r.results?.[0]?.id)process.exit(1);console.log("Blueprint upload and processing passed.")' "$RESULT"
+          UPLOAD_RESPONSE=$(curl -sS -w '\n%{http_code}' -F "files=@/tmp/nav-demo.geojson;type=application/geo+json" http://127.0.0.1:4000/api/blueprints/upload)
+          UPLOAD_STATUS="${UPLOAD_RESPONSE##*
+\n'}"
+          UPLOAD_BODY="${UPLOAD_RESPONSE%
+\n'*}"
+          if [ "$UPLOAD_STATUS" != "201" ]; then
+            echo "Blueprint upload returned HTTP $UPLOAD_STATUS:"
+            echo "$UPLOAD_BODY"
+            cat /tmp/navigate-dev.log
+            exit 1
+          fi
+          node -e 'const r=JSON.parse(process.argv[1]);if(!r.results?.[0]?.id)process.exit(1);console.log("Blueprint upload and processing passed.")' "$UPLOAD_BODY"
